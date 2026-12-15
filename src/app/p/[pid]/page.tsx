@@ -1,0 +1,354 @@
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { getRequestContext, getSession } from '@/lib/auth';
+import {
+  HydroError,
+  PERM_EDIT_PROBLEM,
+  PERM_EDIT_PROBLEM_SELF,
+  PERM_REJUDGE_PROBLEM,
+  PERM_VIEW_PROBLEM,
+  getProblemDetail,
+  hasDomainPerm,
+  isHydroRedirect,
+  type ProblemDetailResponse,
+} from '@/lib/hydro';
+import { statusShort } from '@/lib/status';
+import { statementLangDisplay } from '@/lib/langs';
+import { Markdown } from '@/components/markdown';
+import { CopyMarkdownButton } from '@/components/problem/copy-markdown-button';
+import { ProblemSubmitPanel } from '@/components/problem/problem-submit-panel';
+import { ProblemRejudgeButton } from '@/components/problem/problem-rejudge-button';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+// 详情页带动态参数、按 sid 取数：Cache Components 下用 instant=false 允许阻塞式动态渲染。
+export const instant = false;
+
+/**
+ * 选题面语言：Hydro 的 `activeLang` 默认是 `en`，但站内题面以中文为主，
+ * 且 `statements` 里中英文是并列的两份。优先用中文（`zh`），没有中文时
+ * 用 `activeLang`，再没有用第一份。1:1 校验时以该规则为准。
+ */
+function pickStatement(data: ProblemDetailResponse): { lang: string; content: string } | null {
+  const statements = data.statements ?? [];
+  if (statements.length === 0) return null;
+  const zh = statements.find((s) => s.lang === 'zh');
+  if (zh) return zh;
+  const active = data.activeLang ? statements.find((s) => s.lang === data.activeLang) : undefined;
+  return active ?? statements[0];
+}
+
+/**
+ * 区间文案（原版 `problem-sidebar-information.html` 的时间/内存口径）：
+ * min 与 max 相等时只显示一个值，否则显示 `min~max`；两者都没有时显示 `—`。
+ */
+function rangeText(min: number | undefined, max: number | undefined, unit: string): string {
+  if (min === undefined && max === undefined) return '—';
+  if (min !== undefined && max !== undefined && min !== max) return `${min}~${max} ${unit}`;
+  return `${max ?? min} ${unit}`;
+}
+
+export default async function ProblemDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ pid: string }>;
+  searchParams: Promise<{ tid?: string }>;
+}) {
+  const { pid } = await params;
+  const sp = await searchParams;
+  // 比赛/作业/训练内提交：`?tid=<docId>`，原版提交参数里带 tid。
+  const tid = sp.tid ?? undefined;
+
+  // 注意：`redirect()` 靠抛错实现，不能放在 try/catch 里（会被当成普通
+  // 异常吞掉），所以先取数、再在 try 外判断重定向。
+  let raw: unknown = null;
+  let loadError: unknown = null;
+  try {
+    raw = await getProblemDetail(pid, await getRequestContext());
+  } catch (error) {
+    loadError = error;
+  }
+  if (loadError) {
+    if (loadError instanceof HydroError && loadError.status === 404) notFound();
+    const message =
+      loadError instanceof HydroError ? loadError.message : '题目加载失败，请稍后重试。';
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>题目加载失败</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">{message}</p>
+            <Button asChild variant="outline">
+              <Link href="/p">返回题目列表</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  // Hydro JSON 模式的重定向是 200 + {"url": ...}，按重定向处理。
+  if (isHydroRedirect(raw)) redirect(raw.url);
+  const data = raw as ProblemDetailResponse;
+
+  const pdoc = data.pdoc;
+  const config = typeof pdoc.config === 'object' && pdoc.config !== null ? pdoc.config : null;
+  const langs = config?.langs ?? [];
+  const statement = pickStatement(data);
+  const psdoc = data.psdoc ?? null;
+
+  // 侧边栏权限分档（P1/P2）：以服务端会话权限为准，不在前端硬编。
+  // 位检查只用于导航显隐，不代替 Hydro 侧校验（见 hydro.ts 的说明）；
+  // 无权限用户看不到管理员操作入口。
+  const session = await getSession();
+  const isOwner = session !== null && pdoc.owner !== undefined && session._id === pdoc.owner;
+  const canEdit =
+    hasDomainPerm(session, PERM_EDIT_PROBLEM) ||
+    (isOwner && hasDomainPerm(session, PERM_EDIT_PROBLEM_SELF));
+  const canRejudge = hasDomainPerm(session, PERM_REJUDGE_PROBLEM);
+  const canViewFiles = hasDomainPerm(session, PERM_VIEW_PROBLEM);
+  // 引用题目（reference 非空）不可改判题配置（原版侧栏同款判断；
+  // 配置页本身也会拦）。ProblemDoc 类型里没有 reference 字段，
+  // 按 config 页的做法宽松读取。
+  const reference = (pdoc as unknown as { reference?: unknown }).reference;
+  const isReference = reference !== null && reference !== undefined;
+
+  return (
+    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] sm:gap-6">
+        <div className="min-w-0 space-y-6">
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                {pdoc.pid} · {pdoc.title}
+              </h1>
+              {psdoc && (
+                <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                  已提交：{statusShort(psdoc.status ?? 0)} {psdoc.score ?? 0} 分
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              提交 {pdoc.nSubmit ?? 0} · 通过 {pdoc.nAccept ?? 0}
+              {pdoc.difficulty !== null && pdoc.difficulty !== undefined
+                ? ` · 难度 ${pdoc.difficulty}`
+                : ''}
+              {config
+                ? ` · 时间限制 ${config.timeMax ?? config.timeMin ?? '—'} ms · 内存限制 ${config.memoryMax ?? config.memoryMin ?? '—'} MB · 测试点 ${config.count ?? '—'} 个`
+                : ''}
+              {config?.type ? ` · 类型 ${config.type}` : ''}
+              {data.udoc ? ` · 出题人 ${data.udoc.uname}` : ''}
+            </p>
+            {(pdoc.tag ?? []).length > 0 && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                标签：{(pdoc.tag ?? []).join(', ')}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3 sm:p-4">
+            <div className="min-w-0 text-sm text-muted-foreground">
+              {tid ? `本次提交将计入比赛/作业/训练 ${tid}。` : '准备好后可打开代码提交面板。'}
+            </div>
+            {config === null ? (
+              <span className="text-sm font-medium text-muted-foreground">本题暂不可提交</span>
+            ) : (
+              <ProblemSubmitPanel
+                pid={pdoc.pid}
+                langs={langs}
+                defaultLang={
+                  langs.includes('cc') ? 'cc' : langs.includes('py.py3') ? 'py.py3' : langs[0]
+                }
+                tid={tid}
+              />
+            )}
+          </div>
+
+          {/* 题目页签：题解入口放这里（带数量角标），不用再去元数据行里找;
+          讨论区目前没有按题目过滤的路由，讨论页签进全站讨论列表。 */}
+          <nav aria-label="题目页签" className="flex gap-1 overflow-x-auto border-b">
+            <span
+              aria-current="page"
+              className="shrink-0 border-b-2 border-primary px-3 py-2 text-sm font-medium whitespace-nowrap"
+            >
+              题目描述
+            </span>
+            <Link
+              href={`/p/${encodeURIComponent(pdoc.pid)}/solution`}
+              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
+            >
+              题解
+              {data.solutionCount !== undefined ? (
+                <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none text-primary-foreground">
+                  {data.solutionCount}
+                </span>
+              ) : null}
+            </Link>
+            <Link
+              href={`/record?pid=${encodeURIComponent(pdoc.pid)}`}
+              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
+            >
+              提交记录
+            </Link>
+            <Link
+              href="/discussion"
+              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
+            >
+              讨论
+              {data.discussionCount !== undefined ? (
+                <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+                  {data.discussionCount}
+                </span>
+              ) : null}
+            </Link>
+          </nav>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardTitle>
+                  题目描述{statement ? `（${statementLangDisplay(statement.lang)}）` : ''}
+                </CardTitle>
+                {statement && <CopyMarkdownButton content={statement.content} />}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {statement ? (
+                <Markdown content={statement.content} samplePairing />
+              ) : (
+                <p className="text-sm text-muted-foreground">该题目暂无题面。</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {config === null ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>无法提交</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  本题配置错误（`config` 为字符串），Hydro
+                  原版同样不可提交，请联系管理员修复题目配置。
+                </p>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <div>
+            <Button asChild variant="outline">
+              <Link href="/p">返回题目列表</Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* 题目侧边栏（P1/P2）：信息栏在上、操作区在下。
+            原版 `partials/problem_sidebar_normal.html`：信息栏字段见
+            `partials/problem-sidebar-information.html`；操作区里文件入口
+            按 PERM_VIEW_PROBLEM 权限显隐，编辑/判题配置只给
+            题主（+PERM_EDIT_PROBLEM_SELF）或 PERM_EDIT_PROBLEM，
+            判题配置另要求非引用题；重判全部提交只给 PERM_REJUDGE_PROBLEM。
+            （原版在详情页不渲染信息栏，这里按任务要求放侧边栏顶部。） */}
+        <aside className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>题目信息</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">ID</dt>
+                  <dd>{pdoc.docId}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">时间限制</dt>
+                  <dd>{rangeText(config?.timeMin, config?.timeMax, 'ms')}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">内存限制</dt>
+                  <dd>{rangeText(config?.memoryMin, config?.memoryMax, 'MB')}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">难度</dt>
+                  <dd>{pdoc.difficulty ?? '—'}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">标签</dt>
+                  <dd className="text-right">
+                    {(pdoc.tag ?? []).length > 0 ? (pdoc.tag ?? []).join(', ') : '—'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">提交数</dt>
+                  <dd>
+                    <Link
+                      href={`/record?pid=${encodeURIComponent(pdoc.pid)}`}
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {pdoc.nSubmit ?? 0}
+                    </Link>
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">通过数</dt>
+                  <dd>{pdoc.nAccept ?? 0}</dd>
+                </div>
+                {data.udoc && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">出题人</dt>
+                    <dd>
+                      {data.udoc._id ? (
+                        <Link
+                          href={`/user/${data.udoc._id}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          {data.udoc.uname}
+                        </Link>
+                      ) : (
+                        data.udoc.uname
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </CardContent>
+          </Card>
+
+          {canViewFiles || canEdit || canRejudge ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>操作</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {canViewFiles ? (
+                  <Button asChild variant="outline" className="w-full justify-start">
+                    <Link href={`/p/${encodeURIComponent(pdoc.pid)}/files`}>题目文件</Link>
+                  </Button>
+                ) : null}
+                {canEdit && (
+                  <div className="space-y-2 border-t pt-2">
+                    <Button asChild variant="outline" className="w-full justify-start">
+                      <Link href={`/p/${encodeURIComponent(pdoc.pid)}/edit`}>编辑题目</Link>
+                    </Button>
+                    {!isReference && (
+                      <Button asChild variant="outline" className="w-full justify-start">
+                        <Link href={`/p/${encodeURIComponent(pdoc.pid)}/config`}>判题配置</Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {canRejudge && (
+                  <div className="border-t pt-2">
+                    <ProblemRejudgeButton pid={pdoc.pid} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}

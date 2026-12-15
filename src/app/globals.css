@@ -1,0 +1,274 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* 页面切换入场：轻微淡入 + 上移 8px，由 PageTransition 按 pathname
+   重新挂载内容区时触发（220ms，一次性）。 */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 220ms ease-out both;
+}
+
+/* 减弱动效：切换直接出现，不播放位移动画。 */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+/* 题面 Markdown 基础排版（未装 @tailwindcss/typography，先用手写样式） */
+.markdown-body {
+  @apply text-sm leading-7;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
+  @apply mt-6 mb-3 font-semibold;
+}
+.markdown-body h1 {
+  @apply text-xl;
+}
+.markdown-body h2 {
+  @apply text-lg;
+}
+.markdown-body p {
+  @apply my-3;
+}
+.markdown-body pre {
+  @apply my-3 overflow-auto rounded-md bg-muted p-3 text-[13px] leading-6;
+}
+.markdown-body code {
+  @apply rounded bg-muted px-1 py-0.5 font-mono text-[13px];
+}
+.markdown-body pre code {
+  @apply bg-transparent p-0;
+}
+.markdown-body table {
+  @apply my-3 border-collapse text-sm;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.markdown-body th,
+.markdown-body td {
+  @apply border px-3 py-2 text-left;
+}
+.markdown-body ul,
+.markdown-body ol {
+  @apply my-3 pl-6;
+}
+.markdown-body ul {
+  @apply list-disc;
+}
+.markdown-body ol {
+  @apply list-decimal;
+}
+.markdown-body blockquote {
+  @apply my-3 border-l-4 border-border pl-4 text-muted-foreground;
+}
+.markdown-body img {
+  @apply max-w-full rounded-md;
+}
+
+/* 站内消息气泡里的 Markdown：段落首尾不留白、链接加下划线（气泡本身已着色，
+   颜色继承气泡，自己的消息气泡里也看得清）。 */
+.message-markdown p:first-child {
+  margin-top: 0;
+}
+.message-markdown p:last-child {
+  margin-bottom: 0;
+}
+.message-markdown a {
+  text-decoration: underline;
+}
+
+/* markdown-it 渲染补充：KaTeX 块级公式居中、脚注区、目录 */
+.markdown-body .katex-display {
+  @apply my-3 overflow-x-auto;
+}
+.markdown-body .katex-error {
+  @apply rounded bg-destructive/10 px-1 text-destructive;
+}
+.markdown-body .footnotes {
+  @apply mt-6 border-t pt-3 text-sm text-muted-foreground;
+}
+.markdown-body .table-of-contents {
+  @apply my-3 rounded-md border p-3 text-sm;
+}
+
+/* 样例输入输出配对（见 src/lib/markdown/samples.ts）：标题收紧贴在框上，
+ * Copy 按钮贴在每框右上角；pre 右内边距留出按钮位置，避免代码滑到按钮下。
+ * 每组配对上方另有“样例 N”组标题（与围栏编号一致，如 input1/output1
+ * 即样例 1）。 */
+.markdown-body .sample-group-title {
+  @apply mb-2 text-base font-semibold;
+}
+.markdown-body .sample-column h2 {
+  @apply mt-0 mb-2 text-base;
+}
+.markdown-body .sample-block pre {
+  @apply pr-16;
+}
+.sample-copy-btn {
+  @apply absolute top-2 right-2 z-10 rounded border bg-background px-2 py-0.5 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground;
+}
+
+/* 黑色模式：Prism 默认浅色主题（prism.css，见 layout.tsx）给
+ * code[class*="language-"] 写死了黑字 + 白阴影（color: black;
+ * text-shadow: 0 1px white）。浅色下没问题；黑色下 .markdown-body pre
+ * 是深色 bg-muted，代码块（题面“输入格式”等围栏代码块）就成了黑底
+ * 黑字带白晕。只在 .dark 下按 prism-tomorrow 配色覆盖，浅色保持原样。
+ * 选择器带 .dark 前缀，特异度高于 prism.css 的同名规则，与引入顺序无关。
+ * 背景保持 transparent，沿用 pre 自身的 bg-muted。 */
+.dark code[class*='language-'],
+.dark pre[class*='language-'] {
+  color: #ccc;
+  background: transparent;
+  text-shadow: none;
+}
+.dark .token.comment,
+.dark .token.block-comment,
+.dark .token.prolog,
+.dark .token.doctype,
+.dark .token.cdata {
+  color: #999;
+}
+.dark .token.punctuation {
+  color: #ccc;
+}
+.dark .token.tag,
+.dark .token.attr-name,
+.dark .token.namespace,
+.dark .token.deleted {
+  color: #e2777a;
+}
+.dark .token.function-name {
+  color: #6196cc;
+}
+.dark .token.boolean,
+.dark .token.number,
+.dark .token.function {
+  color: #f08d49;
+}
+.dark .token.property,
+.dark .token.class-name,
+.dark .token.constant,
+.dark .token.symbol {
+  color: #f8c555;
+}
+.dark .token.selector,
+.dark .token.important,
+.dark .token.atrule,
+.dark .token.keyword,
+.dark .token.builtin {
+  color: #cc99cd;
+}
+.dark .token.string,
+.dark .token.char,
+.dark .token.attr-value,
+.dark .token.regex,
+.dark .token.variable {
+  color: #7ec699;
+}
+.dark .token.operator,
+.dark .token.entity,
+.dark .token.url {
+  color: #67cdcc;
+}
+/* tomorrow 原值 green 在深底上太暗，改用与 string 同款的浅绿。 */
+.dark .token.inserted {
+  color: #7ec699;
+}
