@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { test } from 'node:test';
 import nextConfig from '../next.config.ts';
+import { routeMotion } from '../src/lib/motion.ts';
 import {
   domainPath,
   listPath,
@@ -135,5 +136,41 @@ test('页面兼容规则不拦截 API、OAuth、编辑器静态资源', async ()
     '/monaco/0.58.0/vs/loader.js',
   ]) {
     assert.equal((await route(path)).headers.get('location'), null);
+  }
+});
+
+test('首屏、原地址和锚点定位不触发内容切换', () => {
+  const list = { path: '/p', search: 'q=dp', index: 1 };
+  assert.equal(routeMotion(null, list), null);
+  assert.equal(routeMotion(list, { ...list, index: 2 }), null);
+});
+
+test('打开详情与回到上级列表使用相反方向', () => {
+  const list = { path: '/p', search: 'page=2' };
+  const problem = { path: '/p/P1000', search: '' };
+  assert.equal(routeMotion(list, problem), 'forward');
+  assert.equal(routeMotion(problem, list), 'back');
+  assert.equal(routeMotion(problem, { path: '/', search: '' }), 'back');
+  assert.equal(routeMotion(problem, { path: '/problem', search: '' }), 'forward');
+});
+
+test('跨栏目后退和前进跟随历史序号', () => {
+  const first = { path: '/contest', search: '', index: 0 };
+  const next = { path: '/record', search: 'tid=a', index: 1 };
+  assert.equal(routeMotion(next, first), 'back');
+  assert.equal(routeMotion(first, next), 'forward');
+});
+
+test('筛选、翻页和切换共享侧栏时只淡入', () => {
+  const first = { path: '/record', search: 'tid=a', index: 1 };
+  assert.equal(routeMotion(first, { ...first, search: 'tid=a&page=2' }), 'fade');
+  for (const group of ['home', 'manage', 'domain']) {
+    assert.equal(
+      routeMotion(
+        { path: '/' + group + '/settings', search: '', index: 2 },
+        { path: '/' + group + '/user', search: '', index: 1 },
+      ),
+      'fade',
+    );
   }
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
+import Image from 'next/image';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
@@ -130,16 +131,17 @@ function AccountMenu({ account }: { account: Account }) {
       <Dropdown.Root>
         <Dropdown.Trigger
           aria-label="个人菜单"
-          className="flex h-10 items-center gap-2 rounded-lg px-1 text-sm font-medium hover:bg-accent sm:px-2"
+          className="oj-press flex h-10 items-center gap-2 rounded-lg px-1 text-sm font-medium hover:bg-accent sm:px-2"
         >
           <span className="flex size-8 items-center justify-center rounded-full bg-accent font-bold text-primary">
             {Array.from(account.name)[0]}
           </span>
           <span className="hidden max-w-28 truncate sm:block">{account.name}</span>
-          <ChevronDown size={14} className="hidden sm:block" aria-hidden />
+          <ChevronDown size={14} className="oj-chevron hidden sm:block" aria-hidden />
         </Dropdown.Trigger>
         <Dropdown.Portal>
           <Dropdown.Content
+            data-oj-motion="menu"
             align="end"
             sideOffset={10}
             collisionPadding={12}
@@ -152,7 +154,7 @@ function AccountMenu({ account }: { account: Account }) {
               <Dropdown.Item key={href} asChild>
                 <Link
                   href={href}
-                  className="flex items-center gap-3 rounded-md px-3 py-2.5 outline-none data-[highlighted]:bg-accent data-[highlighted]:text-primary"
+                  className="flex items-center gap-3 rounded-md px-3 transition-colors py-2.5 outline-none data-[highlighted]:bg-accent data-[highlighted]:text-primary"
                 >
                   <Icon size={16} aria-hidden />
                   {label}
@@ -184,9 +186,15 @@ export function HeaderNavigation({ account }: { account: Account | null }) {
           aria-label="乐子OJ 首页"
           className="flex shrink-0 items-center gap-2 font-bold tracking-tight sm:text-lg"
         >
-          <span className="grid size-8 place-items-center rounded-[10px] bg-primary text-primary-foreground">
-            <SquareTerminal size={21} strokeWidth={2.4} aria-hidden />
-          </span>
+          <Image
+            src="/lezioj.webp"
+            alt=""
+            width={36}
+            height={36}
+            className="size-9 shrink-0 rounded-[10px]"
+            loading="eager"
+            unoptimized
+          />
           乐子OJ
         </Link>
         <Navigation />

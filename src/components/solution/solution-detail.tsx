@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { Reveal } from '@/components/ui/reveal';
 import type { HydroUser, ProblemSolutionDoc } from '@/lib/hydro';
 import { oidTime } from '@/lib/hydro';
 import {
@@ -108,7 +109,7 @@ export function SolutionItem({
             <span className="ml-auto flex gap-3">
               <SolutionCopyLink pid={pid} sid={psdoc._id} />
               {canReply ? (
-                <button type="button" className="hover:underline" onClick={() => setShowReplyForm((v) => !v)}>
+                <button type="button" className="hover:underline" aria-expanded={showReplyForm} onClick={() => setShowReplyForm((v) => !v)}>
                   回复
                 </button>
               ) : null}
@@ -175,11 +176,11 @@ export function SolutionItem({
             </ul>
           ) : null}
 
-          {showReplyForm && canReply ? (
+          <Reveal open={showReplyForm && canReply}>
             <div className="mt-3">
               <SolutionReplyForm pid={pid} psid={psdoc._id} onDone={() => setShowReplyForm(false)} autoFocus />
             </div>
-          ) : null}
+          </Reveal>
         </div>
       </div>
     </li>

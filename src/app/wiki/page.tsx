@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ChevronDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { Disclosure } from '@/components/ui/disclosure';
 import { Card } from '@/components/ui/card';
 
 const questions = [
@@ -53,15 +54,7 @@ export default function WikiPage() {
       <h1 className="mb-6 text-2xl font-bold tracking-tight">使用帮助</h1>
       <Card className="divide-y px-5 sm:px-7">
         {questions.map(({ title, answer, href, label }) => (
-          <details key={title} className="group">
-            <summary className="flex list-none items-center justify-between gap-3 py-5 font-medium [&::-webkit-details-marker]:hidden">
-              {title}
-              <ChevronDown
-                size={17}
-                aria-hidden
-                className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-              />
-            </summary>
+          <Disclosure key={title} summary={title} summaryClassName="py-5">
             <p className="text-sm leading-7 text-muted-foreground">{answer}</p>
             <Link
               href={href}
@@ -71,7 +64,7 @@ export default function WikiPage() {
               {label}
               <ArrowRight size={16} aria-hidden />
             </Link>
-          </details>
+          </Disclosure>
         ))}
       </Card>
     </div>

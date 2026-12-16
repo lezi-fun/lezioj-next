@@ -5,5 +5,5 @@ import { cn } from '@/lib/utils';
  * 文字、数字或假数据。配合各路由段的 `loading.tsx` 使用。
  */
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-muted', className)} {...props} />;
+  return <div aria-hidden="true" className={cn('motion-safe:animate-pulse rounded-md bg-muted', className)} {...props} />;
 }

@@ -35,8 +35,12 @@ export function ProblemSubmitPanel(props: {
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]" />
+        <Dialog.Overlay
+          data-oj-motion="overlay"
+          className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]"
+        />
         <Dialog.Content
+          data-oj-motion="submission"
           aria-describedby={undefined}
           className="fixed inset-x-0 bottom-0 z-50 max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-card pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none md:inset-y-0 md:left-auto md:max-h-none md:w-[min(55vw,760px)] md:rounded-none"
         >

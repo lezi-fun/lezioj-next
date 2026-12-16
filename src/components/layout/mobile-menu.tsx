@@ -21,8 +21,12 @@ export function MobileMenu({ children }: { children: ReactNode }) {
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]" />
+        <Dialog.Overlay
+          data-oj-motion="overlay"
+          className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]"
+        />
         <Dialog.Content
+          data-oj-motion="navigation"
           aria-describedby={undefined}
           className="fixed inset-x-0 top-0 z-50 mx-auto max-h-[95dvh] max-w-xl overflow-auto rounded-b-2xl bg-card px-4 pb-4 shadow-xl outline-none"
           onClick={(event) => {

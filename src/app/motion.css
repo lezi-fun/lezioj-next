@@ -1,0 +1,144 @@
+/* 原生折叠保留键盘操作和默认展开状态。网格轨道随内容变化，不设高度上限。 */
+.oj-disclosure > summary {
+  list-style: none;
+}
+.oj-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.oj-disclosure[open] > summary .oj-chevron,
+[aria-expanded='true'] > .oj-chevron {
+  rotate: 180deg;
+  color: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --oj-ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+    --oj-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .oj-chevron {
+    transition:
+      rotate 210ms var(--oj-ease-out),
+      color 160ms;
+  }
+
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    .oj-disclosure::details-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 0fr;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        grid-template-rows 170ms ease-in-out,
+        opacity 120ms ease-in,
+        content-visibility 170ms allow-discrete;
+    }
+    .oj-disclosure[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition-duration: 240ms, 200ms, 240ms;
+      transition-timing-function: var(--oj-ease-out), ease-out, linear;
+    }
+  }
+
+  /* Radix Presence 依靠不同的动画名称判断何时卸载面板。 */
+  [data-oj-motion][data-state='open'] {
+    animation: oj-enter var(--oj-duration, 200ms) var(--oj-ease-out) backwards;
+  }
+  [data-oj-motion][data-state='closed'] {
+    animation: oj-exit 155ms var(--oj-ease-in);
+  }
+  [data-oj-motion='menu'] {
+    --oj-offset: translateY(-4px) scale(0.96);
+    --oj-duration: 165ms;
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  }
+  [data-oj-motion='menu'][data-side='top'] {
+    --oj-offset: translateY(4px) scale(0.96);
+  }
+  [data-oj-motion='dialog'] {
+    --oj-offset: translateY(8px) scale(0.965);
+  }
+  [data-oj-motion='navigation'] {
+    --oj-offset: translateY(-100%);
+    --oj-duration: 235ms;
+    --oj-opacity: 0.8;
+  }
+  [data-oj-motion='submission'] {
+    --oj-offset: translateY(100%);
+    --oj-duration: 265ms;
+    --oj-opacity: 0.9;
+  }
+  @media (min-width: 48rem) {
+    [data-oj-motion='submission'] {
+      --oj-offset: translateX(100%);
+    }
+  }
+
+  .oj-reveal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+  .oj-reveal[data-state='open'] {
+    animation: oj-expand 220ms var(--oj-ease-out);
+  }
+  .oj-reveal[data-state='closed'] {
+    animation: oj-collapse 155ms ease-in-out;
+  }
+
+  .oj-press {
+    transition-property: color, background-color, border-color, box-shadow, scale;
+    transition-duration: 150ms;
+  }
+  .oj-press:is(button:enabled, a[href]):active {
+    scale: 0.97;
+    transition-duration: 75ms;
+  }
+}
+
+@keyframes oj-enter {
+  from {
+    transform: var(--oj-offset, none);
+    opacity: var(--oj-opacity, 0);
+  }
+}
+@keyframes oj-exit {
+  to {
+    transform: var(--oj-offset, none);
+    opacity: var(--oj-opacity, 0);
+  }
+}
+@keyframes oj-expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    overflow: clip;
+  }
+  to {
+    overflow: clip;
+  }
+}
+@keyframes oj-collapse {
+  from {
+    overflow: clip;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    overflow: clip;
+  }
+}
+
+/* 主题切换由按钮单独裁剪新主题，避免叠加浏览器默认的交叉淡入。 */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
