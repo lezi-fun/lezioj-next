@@ -529,7 +529,7 @@ FLAG_HIDDEN` 与 `setting_storage` 家族项不渲染。
 | Tailwind CSS      | 4.3.3                                      | v4，`@custom-variant dark` 做 class 暗色              |
 | shadcn/ui         | 手工接入                                   | Button / Card / Input / Table / Dialog（Radix + CVA） |
 | next-themes       | 0.4.6                                      | 暗色模式（system / light / dark）                     |
-| Monaco            | @monaco-editor/react 4.7.0                 | 代码编辑器                                            |
+| Monaco            | monaco-editor 0.58.0                       | 自托管代码编辑器                                            |
 | Markdown          | markdown-it 15 + KaTeX + PrismJS（服务端） | 与 Hydro 原版同引擎，插件逐个对齐，见“第一批页面”     |
 
 ## 怎么跑
