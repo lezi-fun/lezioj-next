@@ -1,10 +1,15 @@
-# 乐子OJ · Next.js 前端重写
+# LeziOJ Next
 
-前端 1:1 重写 Hydro 5.1.0 原版，后端 Hydro + MongoDB + hydrojudge 不动。
-当前状态（2026-11-30）：**第六批页面已落地**——题目配置/文件/新建/导入、
-文件上传（multipart）、WS 实时推送转译（见下）；**只剩 POST 实交验证与
-WebAuthn/OAuth**（见“还剩什么”）。**尚未接生产部署**（本地开发验证，未上
-OJ 机测试域）。
+乐子 OJ 的 Next.js 前端，1:1 重写 Hydro 5.1.0 原版界面，后端
+Hydro + MongoDB + hydrojudge 不动。
+
+当前状态（2026-12-15）：已部署在测试域
+[ojdev.lezi.chat](https://ojdev.lezi.chat)，生产站
+[oj.lezi.chat](https://oj.lezi.chat) 仍走原版界面。六批页面已落地
+（题目配置/文件/新建/导入、文件上传、WS 实时推送转译等，见下）；
+还剩 POST 实交验证与 WebAuthn/OAuth（见“还剩什么”）。
+
+下面各批的记录是开发过程日志，日期为当时状态。
 
 ## 第五批页面（2026-11-30 已完成，讨论区 + 收尾）
 
@@ -562,7 +567,6 @@ NEXT_PUBLIC_HYDRO_WS_URL=ws://127.0.0.1:8899 npm run dev
 | 本工程开发      | **3000**                                   |
 | 本工程生产      | **3202**（`npm run start` / `start:prod`） |
 | Hydro 后端      | 8888（只绑 127.0.0.1）                     |
-| 2fa 演示 / 生产 | 3200 / 3201                                |
 
 生产部署（OJ 机）用 standalone 输出：`npm run build` 后
 `node .next/standalone/server.js`，PM2 托管，端口 3202，
