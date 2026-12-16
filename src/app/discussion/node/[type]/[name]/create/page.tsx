@@ -1,3 +1,4 @@
+import { pageSegment } from '@/lib/navigation';
 import { notFound, redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
 import {
@@ -30,13 +31,13 @@ export default async function DiscussionCreatePage({
 }: {
   params: Promise<{ type: string; name: string }>;
 }) {
-  const { type, name } = await params;
-  const decodedName = decodeURIComponent(name);
+  const { type, name: segment } = await params;
+  const name = pageSegment(segment);
   const session = await getSession();
 
   // 原版路由要求 PRIV_USER_PROFILE + PERM_CREATE_DISCUSSION；未登录先跳登录页。
   if (session === null) {
-    redirect(`/login?redirect=${encodeURIComponent(`/discussion/node/${type}/${encodeURIComponent(decodedName)}/create`)}`);
+    redirect(`/login?redirect=${encodeURIComponent(`/discussion/node/${type}/${encodeURIComponent(name)}/create`)}`);
   }
   if (!hasDomainPerm(session, PERM_CREATE_DISCUSSION)) {
     return (
@@ -45,7 +46,7 @@ export default async function DiscussionCreatePage({
         hydroPage="discussion_create（/discuss/:type/:name/create）"
         requirement="PERM_CREATE_DISCUSSION（bit 28）"
         note="Hydro 原版同样要求该权限才能发帖。"
-        backHref={`/discussion/node/${type}/${encodeURIComponent(decodedName)}`}
+        backHref={`/discussion/node/${type}/${encodeURIComponent(name)}`}
         backLabel="返回节点"
       />
     );
@@ -54,7 +55,7 @@ export default async function DiscussionCreatePage({
   let raw: unknown = null;
   let loadError: unknown = null;
   try {
-    raw = await getDiscussionCreate(type, decodedName, await getRequestContext());
+    raw = await getDiscussionCreate(type, name, await getRequestContext());
   } catch (error) {
     loadError = error;
   }
@@ -67,7 +68,7 @@ export default async function DiscussionCreatePage({
           title="新建讨论"
           hydroPage="discussion_create（/discuss/:type/:name/create）"
           requirement="PERM_CREATE_DISCUSSION（bit 28）"
-          backHref={`/discussion/node/${type}/${encodeURIComponent(decodedName)}`}
+          backHref={`/discussion/node/${type}/${encodeURIComponent(name)}`}
           backLabel="返回节点"
         />
       );
@@ -77,7 +78,7 @@ export default async function DiscussionCreatePage({
       <LoadErrorCard
         title="新建讨论"
         message={message}
-        backHref={`/discussion/node/${type}/${encodeURIComponent(decodedName)}`}
+        backHref={`/discussion/node/${type}/${encodeURIComponent(name)}`}
         backLabel="返回节点"
       />
     );
@@ -91,13 +92,13 @@ export default async function DiscussionCreatePage({
       <LoadErrorCard
         title="新建讨论"
         message="Hydro 未返回节点数据，请稍后重试。"
-        backHref={`/discussion/node/${type}/${encodeURIComponent(decodedName)}`}
+        backHref={`/discussion/node/${type}/${encodeURIComponent(name)}`}
         backLabel="返回节点"
       />
     );
   }
 
-  const nodeTitle = vnode.title ? String(vnode.title) : decodedName;
+  const nodeTitle = vnode.title ? String(vnode.title) : name;
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <Card>
@@ -109,7 +110,7 @@ export default async function DiscussionCreatePage({
         <CardContent>
           <DiscussionCreateForm
             type={type}
-            name={decodedName}
+            name={name}
             nodeTitle={nodeTitle}
             canHighlight={hasDomainPerm(session, PERM_HIGHLIGHT_DISCUSSION)}
             canPin={hasDomainPerm(session, PERM_PIN_DISCUSSION)}

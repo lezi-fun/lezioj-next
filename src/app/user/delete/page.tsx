@@ -16,7 +16,7 @@ export default async function UserDeletePage() {
       <Card>
         <CardHeader>
           <CardTitle>注销账号</CardTitle>
-          <CardDescription>对应 Hydro 原版：user_delete（/user/delete）</CardDescription>
+          <CardDescription>申请提交后，账号将进入 7 天等待期。</CardDescription>
         </CardHeader>
         <CardContent>
           <DeleteUserForm uname={session.uname} />

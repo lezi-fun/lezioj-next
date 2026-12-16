@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: '乐子OJ',
-  description: '乐子OJ —— 前端重写中（Next.js 16.4.6 + React 19.3，后端 Hydro 5.1.0）',
+  description: '乐子OJ —— 在线编程练习、算法训练与比赛平台',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={<SiteHeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main className="flex-1">
+          <main id="main" className="min-w-0 flex-1">
             <PageTransition>{children}</PageTransition>
           </main>
           <SiteFooter />

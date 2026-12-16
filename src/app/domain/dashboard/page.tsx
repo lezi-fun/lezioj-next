@@ -28,7 +28,7 @@ export default async function DomainDashboardPage({
   searchParams: Promise<{ domainId?: string }>;
 }) {
   const sp = await searchParams;
-  const domainId = sp.domainId ?? 'system';
+  const domainId = typeof sp.domainId === 'string' && sp.domainId ? sp.domainId : 'system';
 
   let raw: unknown = null;
   let loadError: unknown = null;

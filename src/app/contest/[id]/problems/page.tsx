@@ -1,3 +1,4 @@
+import { problemPath } from '@/lib/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -130,10 +131,10 @@ export default async function ContestProblemsPage({ params }: { params: Promise<
             <TableHeader>
               <TableRow>
                 {session ? <TableHead>状态</TableHead> : null}
-                {hasCorrection ? <TableHead>修正</TableHead> : <TableHead>上次提交</TableHead>}
+                {hasCorrection ? <TableHead>修正</TableHead> : <TableHead className="hidden sm:table-cell">上次提交</TableHead>}
                 {showScore ? <TableHead className="text-right">满分</TableHead> : null}
                 <TableHead>题目</TableHead>
-                <TableHead className="text-right">提交</TableHead>
+                <TableHead className="text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -142,7 +143,7 @@ export default async function ContestProblemsPage({ params }: { params: Promise<
                 const psdoc = psdict[String(pid)];
                 const rdoc = psdoc?.rid ? rdict[psdoc.rid] : undefined;
                 const letter = getAlphabeticId(index);
-                const pidStr = pdoc?.pid ?? String(pid);
+                const pidStr = pdoc?.pid || String(pid);
                 const corr = correction[String(pid)];
                 const corrRdoc = corr?.rid ? rdict[corr.rid] : undefined;
                 return (
@@ -182,14 +183,14 @@ export default async function ContestProblemsPage({ params }: { params: Promise<
                         )}
                       </TableCell>
                     ) : (
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
                         {rdoc?.judgeAt ? new Date(rdoc.judgeAt).toLocaleString('zh-CN') : '—'}
                       </TableCell>
                     )}
                     {showScore ? <TableCell className="text-right">{tdoc.score?.[String(pid)] ?? 100}</TableCell> : null}
                     <TableCell>
                       <span className="font-medium">{letter}.</span>{' '}
-                      <Link href={`/p/${pidStr}?tid=${tdoc.docId}`} className="hover:underline">
+                      <Link href={problemPath(pidStr, tdoc.docId)} className="hover:underline">
                         {pdoc?.title ?? `题目 ${pid}`}
                       </Link>
                       {pdoc ? (
@@ -200,7 +201,11 @@ export default async function ContestProblemsPage({ params }: { params: Promise<
                     </TableCell>
                     <TableCell className="text-right">
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/p/${pidStr}?tid=${tdoc.docId}`}>提交</Link>
+                        {ongoing ? (
+                          <Link href={problemPath(pidStr, tdoc.docId, true)}>提交</Link>
+                        ) : (
+                          <Link href={problemPath(pidStr, tdoc.docId)}>查看</Link>
+                        )}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -256,7 +261,7 @@ export default async function ContestProblemsPage({ params }: { params: Promise<
                       </Link>
                     </TableCell>
                     <TableCell className="font-mono">
-                      <Link href={`/p/${rdoc.pid}?tid=${tdoc.docId}`} className="hover:underline">
+                      <Link href={problemPath(rdoc.pid, tdoc.docId)} className="hover:underline">
                         {rdoc.pid}
                       </Link>
                     </TableCell>

@@ -1,3 +1,4 @@
+import { domainPath, loginHref } from '@/lib/navigation';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
 import {
@@ -26,17 +27,17 @@ export default async function DomainRolePage({
   searchParams: Promise<{ domainId?: string }>;
 }) {
   const sp = await searchParams;
-  const domainId = sp.domainId ?? 'system';
+  const domainId = typeof sp.domainId === 'string' && sp.domainId ? sp.domainId : 'system';
 
-  const session = await getSession();
-  if (!session) redirect(`/login?redirect=%2Fdomain%2Frole`);
+  const session = domainId === 'system' ? await getSession() : await getSession(domainId);
+  if (!session) redirect(loginHref(domainPath('role', domainId)));
   if (!hasDomainPerm(session, PERM_EDIT_DOMAIN)) {
     return (
       <PermissionDenied
         title="域角色"
         hydroPage="domain_role（/domain/role）"
         requirement="PERM_EDIT_DOMAIN（域管理员）"
-        backHref="/domain/dashboard"
+        backHref={domainPath('dashboard', domainId)}
         backLabel="返回域仪表盘"
       />
     );
@@ -61,7 +62,7 @@ export default async function DomainRolePage({
           title="域角色"
           hydroPage="domain_role（/domain/role）"
           requirement="PERM_EDIT_DOMAIN（域管理员）"
-          backHref="/domain/dashboard"
+          backHref={domainPath('dashboard', domainId)}
           backLabel="返回域仪表盘"
         />
       );

@@ -38,6 +38,7 @@
  *   前端不要当数字算。
  */
 
+import { localPath, submissionPath } from './navigation';
 import type { JudgeText } from './format';
 
 export const HYDRO_BASE_URL = process.env.HYDRO_BASE_URL ?? 'http://127.0.0.1:8888';
@@ -83,7 +84,7 @@ export function isHydroRedirect(value: unknown): value is HydroRedirect {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const obj = value as Record<string, unknown>;
   if (typeof obj.url !== 'string' || !obj.url) return false;
-  return obj.url.startsWith('/');
+  return localPath(obj.url) !== undefined;
 }
 
 /**
@@ -133,7 +134,10 @@ export interface HydroFetchOptions extends Omit<RequestInit, 'body'> {
 /** 给 Hydro 路径补域前缀（单域 system 时原样返回；跨域引用时用 `/d/:domainId/...`）。 */
 export function withDomain(path: string, domainId?: string): string {
   if (!domainId || domainId === 'system') return path;
-  return `/d/${domainId}/${path.replace(/^\//, '')}`;
+  if (domainId === '.' || domainId === '..' || /[\\/]/.test(domainId)) {
+    throw new HydroError(400, path, '域 ID 无效');
+  }
+  return `/d/${encodeURIComponent(domainId)}/${path.replace(/^\//, '')}`;
 }
 
 /**
@@ -196,6 +200,16 @@ export async function hydroFetch<T = unknown>(
   if (!res.ok) {
     throw new HydroError(res.status, path, getHydroErrorMessage(data));
   }
+  return checkedResponse<T>(path, data);
+}
+
+// 登录、提交、管理等接口的顶层 url 会直接交给浏览器导航。下载链接位于 links 内。
+export function checkedResponse<T>(path: string, data: unknown): T {
+  if (data && typeof data === 'object' && 'url' in data && data.url) {
+    const url = localPath(data.url);
+    if (!url) throw new HydroError(502, path, '返回的跳转地址无效');
+    return { ...data, url } as T;
+  }
   return data as T;
 }
 
@@ -221,7 +235,7 @@ export async function bffFetch<T = unknown>(path: string, init: RequestInit = {}
   if (!res.ok) {
     throw new HydroError(res.status, path, getHydroErrorMessage(data));
   }
-  return data as T;
+  return checkedResponse<T>(path, data);
 }
 
 /* ------------------------------------------------------------------ */
@@ -289,6 +303,8 @@ export interface ProblemDetailResponse {
   discussionCount?: number;
   owner_udoc?: { _id: number; uname: string };
   mode?: string;
+  tdoc?: Tdoc;
+  tsdoc?: ContestStatusDoc | null;
   statements: StatementEntry[];
   stmtLangs?: string[];
   activeLang?: string;
@@ -326,6 +342,7 @@ export interface RecordDoc {
 }
 
 export interface RecordListResponse {
+  tdoc?: Tdoc;
   page: number;
   rdocs: RecordDoc[];
   /** uid -> 用户简档（列表页用它显示提交者名字，不再逐个查用户）。 */
@@ -337,6 +354,8 @@ export interface RecordListResponse {
 
 export interface RecordDetailResponse {
   rdoc: RecordDoc;
+  tdoc?: Tdoc | null;
+  pdoc?: ProblemDoc | null;
   udoc?: { _id: number; uname: string; avatar?: string };
   allRevs?: Record<string, string>;
   [key: string]: unknown;
@@ -351,9 +370,9 @@ export function isHackRecord(rdoc: RecordDoc): boolean {
   return !!files?.hack;
 }
 
-/** 记录是否是预测试（contest 为全 0 ObjectId；原版 `record_main_tr.html` 的 `_isPretest`）。 */
+/** 预测试与生成数据使用 23 个前导零的内部 ID，不属于真实比赛。 */
 export function isPretestRecord(rdoc: RecordDoc): boolean {
-  return String(rdoc.contest ?? '') === RECORD_PRETEST_CONTEST;
+  return String(rdoc.contest ?? '').startsWith(RECORD_PRETEST_CONTEST.slice(0, 23));
 }
 
 /**
@@ -428,8 +447,10 @@ export async function getProblemList(
 export async function getProblemDetail(
   pid: string,
   context?: HydroRequestContext,
+  tid?: string,
 ): Promise<ProblemDetailResponse> {
-  return hydroFetch<ProblemDetailResponse>(`p/${encodeURIComponent(pid)}`, { context });
+  const suffix = tid ? `?tid=${encodeURIComponent(tid)}` : '';
+  return hydroFetch<ProblemDetailResponse>(`p/${encodeURIComponent(pid)}${suffix}`, { context });
 }
 
 /* ------------------------------------------------------------------ */
@@ -548,7 +569,7 @@ export async function submitProblem(
   if (args.pretest !== undefined) json.pretest = args.pretest;
   if (args.input !== undefined) json.input = args.input;
   if (args.tid) json.tid = args.tid;
-  return hydroFetch<SubmitResult>(`p/${encodeURIComponent(pid)}/submit`, {
+  return hydroFetch<SubmitResult>(submissionPath(pid, args.tid), {
     method: 'POST',
     json,
     context,
@@ -1080,14 +1101,12 @@ export interface DomainDashboardResponse {
   [key: string]: unknown;
 }
 
-/** 域仪表盘（只读）：`GET /domain/dashboard?domainId=`（需 `PERM_EDIT_DOMAIN`，否则 Hydro 抛错/重定向）。 */
+/** 域仪表盘（只读）：`GET /domain/dashboard`（需 `PERM_EDIT_DOMAIN`，否则 Hydro 抛错/重定向）。 */
 export async function getDomainDashboard(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainDashboardResponse> {
-  const suffix =
-    domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
-  return hydroFetch<DomainDashboardResponse>(`domain/dashboard${suffix}`, { context });
+  return hydroFetch<DomainDashboardResponse>(withDomain('domain/dashboard', domainId), { context });
 }
 
 export interface DomainEditResponse {
@@ -1104,14 +1123,12 @@ export interface DomainEditResponse {
   [key: string]: unknown;
 }
 
-/** 域设置（只读）：`GET /domain/edit?domainId=`（需 `PERM_EDIT_DOMAIN`）。写接口本批不接，见页面说明。 */
+/** 域设置（只读）：`GET /domain/edit`（需 `PERM_EDIT_DOMAIN`）。写接口本批不接，见页面说明。 */
 export async function getDomainEdit(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainEditResponse> {
-  const suffix =
-    domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
-  return hydroFetch<DomainEditResponse>(`domain/edit${suffix}`, { context });
+  return hydroFetch<DomainEditResponse>(withDomain('domain/edit', domainId), { context });
 }
 
 /**
@@ -1469,11 +1486,8 @@ export async function setUserPriv(
 /**
  * 域管理入口的权限门：`ManageHandler.prepare` 要求 `PERM_EDIT_DOMAIN`；
  * 多数子页另需 sudo（见各函数注释）。
- * 域 id 非 system 时用 `?domainId=` 后缀（与第二批 `getDomainDashboard` 同款打法）。
+ * 非 system 域须把域 ID 放在 /d/:domainId/ 路径中，确保 Hydro 加载该域信息。
  */
-function domainSuffix(domainId: string): string {
-  return domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
-}
 
 export interface DomainRole {
   _id: string;
@@ -1505,7 +1519,7 @@ export async function getDomainUsers(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainUsersResponse> {
-  return hydroFetch<DomainUsersResponse>(`domain/user${domainSuffix(domainId)}`, { context });
+  return hydroFetch<DomainUsersResponse>(withDomain('domain/user', domainId), { context });
 }
 
 /**
@@ -1520,7 +1534,7 @@ export async function setDomainUsers(
   join: boolean,
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/user${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/user', domainId), {
     method: 'POST',
     json: { uids, role, join },
     operation: 'setUsers',
@@ -1538,7 +1552,7 @@ export async function kickDomainUsers(
   uids: number[],
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/user${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/user', domainId), {
     method: 'POST',
     json: { uids },
     operation: 'kick',
@@ -1567,7 +1581,7 @@ export async function getDomainPermissions(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainPermissionsResponse> {
-  return hydroFetch<DomainPermissionsResponse>(`domain/permission${domainSuffix(domainId)}`, {
+  return hydroFetch<DomainPermissionsResponse>(withDomain('domain/permission', domainId), {
     context,
   });
 }
@@ -1582,7 +1596,7 @@ export async function saveDomainPermissions(
   roles: Record<string, (string | number)[]>,
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/permission${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/permission', domainId), {
     method: 'POST',
     json: roles,
     context,
@@ -1600,7 +1614,7 @@ export async function getDomainRoles(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainRolesResponse> {
-  return hydroFetch<DomainRolesResponse>(`domain/role${domainSuffix(domainId)}`, { context });
+  return hydroFetch<DomainRolesResponse>(withDomain('domain/role', domainId), { context });
 }
 
 /**
@@ -1612,7 +1626,7 @@ export async function addDomainRole(
   role: string,
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/role${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/role', domainId), {
     method: 'POST',
     json: { role },
     operation: 'add',
@@ -1629,7 +1643,7 @@ export async function deleteDomainRoles(
   roles: string[],
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/role${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/role', domainId), {
     method: 'POST',
     json: { roles },
     operation: 'delete',
@@ -1654,7 +1668,7 @@ export async function getDomainGroups(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<DomainGroupsResponse> {
-  return hydroFetch<DomainGroupsResponse>(`domain/group${domainSuffix(domainId)}`, { context });
+  return hydroFetch<DomainGroupsResponse>(withDomain('domain/group', domainId), { context });
 }
 
 /** 新建/更新用户组：`POST /domain/group`，`operation=update`，`{name, uids}`。 */
@@ -1664,7 +1678,7 @@ export async function updateDomainGroup(
   uids: number[],
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/group${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/group', domainId), {
     method: 'POST',
     json: { name, uids },
     operation: 'update',
@@ -1678,7 +1692,7 @@ export async function deleteDomainGroup(
   name: string,
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/group${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/group', domainId), {
     method: 'POST',
     json: { name },
     operation: 'del',
@@ -1708,7 +1722,7 @@ export async function getJoinApplications(
   domainId = 'system',
   context?: HydroRequestContext,
 ): Promise<JoinSettingsResponse> {
-  return hydroFetch<JoinSettingsResponse>(`domain/join_applications${domainSuffix(domainId)}`, {
+  return hydroFetch<JoinSettingsResponse>(withDomain('domain/join_applications', domainId), {
     context,
   });
 }
@@ -1729,7 +1743,7 @@ export async function saveJoinSettings(
   },
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/join_applications${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/join_applications', domainId), {
     method: 'POST',
     json: args,
     context,
@@ -1745,7 +1759,7 @@ export async function saveDomainEdit(
   body: Record<string, unknown>,
   context?: HydroRequestContext,
 ): Promise<SubmitResult> {
-  return hydroFetch<SubmitResult>(`domain/edit${domainSuffix(domainId)}`, {
+  return hydroFetch<SubmitResult>(withDomain('domain/edit', domainId), {
     method: 'POST',
     json: body,
     context,
@@ -2043,12 +2057,12 @@ export function isHomeworkExtended(tdoc: Tdoc): boolean {
   return penalty <= now && now < end;
 }
 
-/** `statusText`：New / Ready (☆▽☆) / Live... / Done（与 `contest_main.html` / 侧栏一致）。 */
+/** 首页、比赛与作业页共用同一组状态文案，包含个人限时。 */
 export function contestStatusText(tdoc: Tdoc, tsdoc?: ContestStatusDoc | null): string {
-  if (isContestNew(tdoc)) return 'New';
-  if (isContestUpcoming(tdoc)) return 'Ready (☆▽☆)';
-  if (isContestOngoing(tdoc, tsdoc)) return 'Live...';
-  return 'Done';
+  if (isContestNew(tdoc)) return '未开始';
+  if (isContestNotStarted(tdoc)) return '即将开始';
+  if (isContestOngoing(tdoc, tsdoc)) return '进行中';
+  return '已结束';
 }
 
 /** `render_duration`：`duration`（小时，保留 1 位小数），无则按 `(endAt-beginAt)` 算。 */

@@ -1,3 +1,4 @@
+import { problemPath } from '@/lib/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -148,9 +149,9 @@ export default async function HomeworkDetailPage({
                   <TableHeader>
                     <TableRow>
                       {session ? <TableHead>状态</TableHead> : null}
-                      <TableHead>上次提交</TableHead>
+                      <TableHead className="hidden sm:table-cell">上次提交</TableHead>
                       <TableHead>题目</TableHead>
-                      <TableHead className="text-right">提交</TableHead>
+                      <TableHead className="text-right">操作</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -158,7 +159,7 @@ export default async function HomeworkDetailPage({
                       const pdoc = pdict[String(pid)];
                       const psdoc = psdict[String(pid)];
                       const rdoc = psdoc?.rid ? rdict[psdoc.rid] : undefined;
-                      const pidStr = pdoc?.pid ?? String(pid);
+                      const pidStr = pdoc?.pid || String(pid);
                       return (
                         <TableRow key={pid}>
                           {session ? (
@@ -185,17 +186,21 @@ export default async function HomeworkDetailPage({
                               )}
                             </TableCell>
                           ) : null}
-                          <TableCell className="text-sm text-muted-foreground">
+                          <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
                             {rdoc?.judgeAt ? new Date(rdoc.judgeAt).toLocaleString('zh-CN') : '—'}
                           </TableCell>
                           <TableCell>
-                            <Link href={`/p/${pidStr}?tid=${tdoc.docId}`} className="hover:underline">
+                            <Link href={problemPath(pidStr, tdoc.docId)} className="hover:underline">
                               {pdoc?.title ?? `题目 ${pid}`}
                             </Link>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button asChild variant="outline" size="sm">
-                              <Link href={`/p/${pidStr}?tid=${tdoc.docId}`}>提交</Link>
+                              {!done && !notStarted ? (
+                                <Link href={problemPath(pidStr, tdoc.docId, true)}>提交</Link>
+                              ) : (
+                                <Link href={problemPath(pidStr, tdoc.docId)}>查看</Link>
+                              )}
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -237,7 +242,7 @@ export default async function HomeworkDetailPage({
                 className="mt-4"
               />
               <p className="mt-2 text-xs text-muted-foreground">
-                发新讨论请进讨论区对应节点（作业节点：/discussion/node/contest/{tdoc.docId}）。
+                <Link href={`/discussion/node/contest/${tdoc.docId}`} className="text-sm font-medium text-primary hover:underline">查看作业讨论与发帖 →</Link>
               </p>
             </CardContent>
           </Card>

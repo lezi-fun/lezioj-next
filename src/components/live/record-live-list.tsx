@@ -2,17 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  LiveRecord,
-  LiveSocket,
-  buildWsUrl,
-  parseRecordListPush,
-} from '@/lib/live';
+import { LiveRecord, LiveSocket, buildWsUrl, parseRecordListPush } from '@/lib/live';
 import { statusCategory, statusShort } from '@/lib/status';
 import { langDisplay } from '@/lib/langs';
 import { formatMemoryKB } from '@/lib/format';
 import type { RecordDoc, RecordListResponse } from '@/lib/hydro';
-import { canRejudgeRecord } from '@/lib/hydro';
+import { problemPath, withListReturn } from '@/lib/navigation';
+import { canRejudgeRecord, isPretestRecord } from '@/lib/hydro';
 import { PostActionButton } from '@/components/contest/post-action-button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -40,11 +36,7 @@ import {
  * - 已在页上的行：就地更新。
  * - 新行：第 1 页时插到表头、删掉末行（保持每页条数）；第 2 页及以后、
  *   或带了 `nopush` 时不插（原版：`page > 1 || nopush` 时直接忽略）。
- * - 状态筛选（`status`）原版不进 WS 参数（`record_main.html` 的
- *   `socketUrl` 只带 domainId/tid/uidOrName/pid/all/allDomain），
- *   服务端 `onRecordChange` 也不按 status 过滤；本实现沿用同一口径，
- *   推送的行即使不在当前 status 筛选内也会显示出来——与原版行为一致，
- *   页面上已注明。
+ * - 语言与状态筛选不进入 WS 参数，客户端只展示符合筛选的记录。
  *
  * R1（第二阶段）：每行题目名前加“重判 / 取消分数”（原版
  * `record_main_tr.html:8-14`）。显隐由服务端会话的 `PERM_REJUDGE`
@@ -59,11 +51,15 @@ import {
  */
 export function RecordLiveList({
   initial,
+  listHref,
+  tid,
   page,
   udict,
   canRejudge,
 }: {
   initial: RecordListResponse;
+  listHref: string;
+  tid: string;
   page: number;
   udict: Record<string, { uname?: string }>;
   /** 当前用户是否有 PERM_REJUDGE（服务端会话判定，无权限时绝不渲染按钮）。 */
@@ -76,6 +72,10 @@ export function RecordLiveList({
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const filters = new URLSearchParams(listHref.split('?')[1]);
+    const matches = (row: RecordDoc) =>
+      (!filters.has('status') || String(row.status) === filters.get('status')) &&
+      (!filters.has('lang') || row.lang === filters.get('lang'));
     const query: Record<string, string | undefined> = {
       domainId: 'system',
       noTemplate: '1',
@@ -116,7 +116,9 @@ export function RecordLiveList({
         const index = prevRows.findIndex((r) => r._id === rid);
         if (index >= 0) {
           const next = [...prevRows];
-          next[index] = patch(next[index]);
+          const updated = patch(next[index]);
+          if (!matches(updated)) next.splice(index, 1);
+          else next[index] = updated;
           return next;
         }
         // 新行：只有第 1 页且无 nopush 时才插到表头（原版同款）。
@@ -129,26 +131,26 @@ export function RecordLiveList({
           time: 0,
           memory: 0,
         } as unknown as RecordDoc);
-        return [fresh, ...prevRows].slice(0, Math.max(prevRows.length, 1));
+        if (!matches(fresh) || !fresh.pid || !fresh.uid) return prevRows;
+        return [fresh, ...prevRows].slice(0, Math.max(initialRidsRef.current.length, 1));
       });
     }
     return () => socket.close();
-    // 只在挂载时连一次；筛选变化靠整页 GET 重新加载（原版同款）。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // 父组件以完整列表地址为 key，翻页和筛选均会重建订阅。
+  }, [listHref, page]);
 
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground" role="status">
-        {conn === 'open' && '实时推送已连接：判题状态变化时本页自动更新对应行。'}
-        {conn === 'connecting' && '正在连接实时推送（/record-conn）……'}
+        {conn === 'open' && '已连接，判题状态会自动更新。'}
+        {conn === 'connecting' && '正在连接实时推送…'}
         {conn !== 'open' && conn !== 'connecting' && '实时推送已断开：请手动刷新页面查看最新状态。'}
         {note ? ` ${note}` : ''}
       </p>
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
+          <Table className="whitespace-nowrap max-md:block">
+            <TableHeader className="max-md:sr-only">
               <TableRow>
                 <TableHead>题目</TableHead>
                 <TableHead>提交者</TableHead>
@@ -157,18 +159,22 @@ export function RecordLiveList({
                 <TableHead className="text-right">分数</TableHead>
                 <TableHead className="text-right">时间</TableHead>
                 <TableHead className="text-right">内存</TableHead>
-                <TableHead className="text-right">提交时间</TableHead>
+                <TableHead className="text-right">判题时间</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-md:block">
               {rows.map((rdoc) => {
-                const uname = udict[String(rdoc.uid)]?.uname ?? String(rdoc.uid);
+                const uname = udict[String(rdoc.uid)]?.uname ?? String(rdoc.uid ?? '—');
                 const category = statusCategory(rdoc.status);
                 return (
-                  <TableRow key={rdoc._id} data-rid={rdoc._id}>
-                    <TableCell className="font-mono">
+                  <TableRow
+                    key={rdoc._id}
+                    data-rid={rdoc._id}
+                    className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:items-center max-md:gap-x-4 max-md:gap-y-2 max-md:p-4 max-md:[&>td]:p-0"
+                  >
+                    <TableCell className="font-mono max-md:contents">
                       {canRejudge && canRejudgeRecord(rdoc) && (
-                        <span className="mr-1 inline-flex flex-wrap items-center gap-x-1">
+                        <span className="mr-1 inline-flex flex-wrap items-center gap-x-2 max-md:col-span-full max-md:row-start-4 max-md:border-t max-md:pt-2">
                           <PostActionButton
                             path={`record/${rdoc._id}`}
                             body={{ operation: 'rejudge' }}
@@ -183,18 +189,37 @@ export function RecordLiveList({
                             variant="link"
                             className="h-auto px-0 py-0 font-mono text-sm"
                           />
-                          <span className="text-muted-foreground">|</span>
+                          <span className="hidden text-muted-foreground md:inline">|</span>
                         </span>
                       )}
-                      <Link href={`/p/${rdoc.pid}`} className="hover:underline">
-                        {rdoc.pid}
-                      </Link>
+                      {rdoc.pid != null && (
+                        <Link
+                          href={problemPath(
+                            rdoc.pid,
+                            isPretestRecord(rdoc) ? null : rdoc.contest || tid,
+                          )}
+                          className="hover:underline max-md:col-start-1 max-md:row-start-1 max-md:truncate max-md:font-bold max-md:text-primary"
+                        >
+                          <span className="md:hidden">题目 </span>
+                          {rdoc.pid}
+                        </Link>
+                      )}
                     </TableCell>
-                    <TableCell>{uname}</TableCell>
-                    <TableCell className="font-mono text-sm">{langDisplay(rdoc.lang)}</TableCell>
-                    <TableCell>
+                    <TableCell className="max-md:col-start-1 max-md:row-start-2 max-md:truncate">
+                      {rdoc.uid ? (
+                        <Link href={`/user/${rdoc.uid}`} className="hover:text-primary">
+                          {uname}
+                        </Link>
+                      ) : (
+                        uname
+                      )}
+                    </TableCell>
+                    <TableCell className="font-mono text-sm max-md:col-start-1 max-md:row-start-3 max-md:truncate max-md:text-xs max-md:text-muted-foreground">
+                      {langDisplay(rdoc.lang)}
+                    </TableCell>
+                    <TableCell className="max-md:col-start-2 max-md:row-start-1 max-md:text-right">
                       <Link
-                        href={`/record/${rdoc._id}`}
+                        href={withListReturn(`/record/${rdoc._id}`, listHref)}
                         className={
                           category === 'pass'
                             ? 'font-medium text-green-600 hover:underline dark:text-green-400'
@@ -203,21 +228,31 @@ export function RecordLiveList({
                               : 'hover:underline'
                         }
                       >
-                        {statusShort(rdoc.status)}
+                        {typeof rdoc.status === 'number' ? statusShort(rdoc.status) : '查看'}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right">{rdoc.score}</TableCell>
-                    <TableCell className="text-right">{rdoc.time} ms</TableCell>
-                    <TableCell className="text-right">{formatMemoryKB(rdoc.memory)}</TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground">
+                    <TableCell className="text-right max-md:col-start-3 max-md:row-start-1 max-md:font-semibold">
+                      {rdoc.score ?? '—'}
+                      {rdoc.score != null && <span className="md:hidden"> 分</span>}
+                    </TableCell>
+                    <TableCell className="text-right max-md:col-start-2 max-md:row-start-3 max-md:text-xs max-md:text-muted-foreground">
+                      {rdoc.time != null ? rdoc.time + ' ms' : '—'}
+                    </TableCell>
+                    <TableCell className="text-right max-md:col-start-3 max-md:row-start-3 max-md:text-xs max-md:text-muted-foreground">
+                      {formatMemoryKB(rdoc.memory)}
+                    </TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground max-md:col-span-2 max-md:col-start-2 max-md:row-start-2 max-md:text-xs">
                       {rdoc.judgeAt ? new Date(rdoc.judgeAt).toLocaleString('zh-CN') : '—'}
                     </TableCell>
                   </TableRow>
                 );
               })}
               {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableRow className="max-md:block">
+                  <TableCell
+                    colSpan={8}
+                    className="py-8 text-center text-muted-foreground max-md:block"
+                  >
                     没有符合条件的记录。
                   </TableCell>
                 </TableRow>

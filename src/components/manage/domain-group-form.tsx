@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bffFetch, HydroError, type DomainGroup } from '@/lib/hydro';
+import { withDomain, bffFetch, HydroError, type DomainGroup } from '@/lib/hydro';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/manage/confirm-dialog';
@@ -29,7 +29,6 @@ export function DomainGroupForm({
   groups: DomainGroup[];
   domainId: string;
 }) {
-  const suffix = domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
   const [edits, setEdits] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.map((g) => [g.name, g.uids.join(',')])),
   );
@@ -55,7 +54,7 @@ export function DomainGroupForm({
     setError(null);
     setSaved(null);
     try {
-      const result = await bffFetch<{ url?: string }>(`domain/group${suffix}`, {
+      const result = await bffFetch<{ url?: string }>(withDomain('domain/group', domainId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),

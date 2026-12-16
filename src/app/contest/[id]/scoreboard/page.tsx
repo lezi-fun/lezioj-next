@@ -70,7 +70,7 @@ export default async function ContestScoreboardPage({ params }: { params: Promis
         </h1>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/contest/${tdoc.docId}/problems`}>题目列表</Link>
+            <Link prefetch={false} href={`/contest/${tdoc.docId}/problems`}>题目列表</Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href={`/contest/${tdoc.docId}`}>比赛详情</Link>

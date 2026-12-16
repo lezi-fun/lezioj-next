@@ -1,8 +1,9 @@
 import { redirect } from 'next/navigation';
+import { domainPath } from '@/lib/navigation';
 
-/**
- * 域管理入口：跳到域仪表盘（原版域管理首页就是 `domain_dashboard`）。
- */
-export default function DomainPage() {
-  redirect('/domain/dashboard');
+export const instant = false;
+
+export default async function DomainPage({ searchParams }: { searchParams: Promise<{ domainId?: string }> }) {
+  const { domainId } = await searchParams;
+  redirect(domainPath('dashboard', domainId));
 }

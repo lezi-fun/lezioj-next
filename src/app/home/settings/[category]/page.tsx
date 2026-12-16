@@ -54,7 +54,7 @@ export default async function HomeSettingsPage({
     const message =
       loadError instanceof HydroError ? loadError.message : '设置加载失败，请稍后重试。';
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="min-w-0">
         <Card>
           <CardHeader>
             <CardTitle>设置加载失败</CardTitle>
@@ -62,7 +62,7 @@ export default async function HomeSettingsPage({
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{message}</p>
             <Button asChild variant="outline">
-              <Link href="/login?redirect=%2Fhome%2Fsettings%2Fpreference">去登录</Link>
+              <Link href={`/login?redirect=%2Fhome%2Fsettings%2F${category}`}>去登录</Link>
             </Button>
           </CardContent>
         </Card>
@@ -78,29 +78,13 @@ export default async function HomeSettingsPage({
   const current = (data.current ?? {}) as Record<string, unknown>;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        {CATEGORIES.map((c) => (
-          <Button key={c.id} asChild variant={c.id === category ? 'default' : 'outline'} size="sm">
-            <Link href={`/home/settings/${c.id}`}>{c.label}</Link>
-          </Button>
-        ))}
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/home/security">安全设置</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/home/domain">我的域</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/home/messages">站内消息</Link>
-        </Button>
-      </div>
+    <div className="min-w-0">
 
       <Card>
         <CardHeader>
           <CardTitle>{meta.label}</CardTitle>
           <CardDescription>
-            对应 Hydro 原版：home_settings（/home/settings/{category}）· {meta.desc}
+            {meta.desc}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,8 +118,7 @@ export default async function HomeSettingsPage({
           <CardHeader>
             <CardTitle>上传头像</CardTitle>
             <CardDescription>
-              对应 Hydro 原版：home_avatar（POST /home/avatar，multipart）·
-              只接受 .jpg / .jpeg / .png，≤ 8 MB；也可以直接在上方「头像」字段里填 gravatar:/qq:/github:/url: 地址
+              支持 JPG 或 PNG 格式，文件大小不超过 8 MB。
             </CardDescription>
           </CardHeader>
           <CardContent>

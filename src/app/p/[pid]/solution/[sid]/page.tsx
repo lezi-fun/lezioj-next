@@ -1,3 +1,4 @@
+import { pageSegment } from '@/lib/navigation';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -35,7 +36,8 @@ export default async function ProblemSolutionDetailPage({
 }: {
   params: Promise<{ pid: string; sid: string }>;
 }) {
-  const { pid, sid } = await params;
+  const { pid: segment, sid } = await params;
+  const pid = pageSegment(segment);
 
   const session = await getSession();
   let raw: unknown = null;
@@ -74,6 +76,7 @@ export default async function ProblemSolutionDetailPage({
   if (isHydroRedirect(raw)) redirect(raw.url);
   const data = raw as ProblemSolutionsResponse;
   const pdoc = data.pdoc;
+  const problemId = pdoc.pid || String(pdoc.docId);
   const psdocs = data.psdocs ?? [];
   if (psdocs.length === 0) notFound();
   const udict = data.udict ?? {};
@@ -86,7 +89,7 @@ export default async function ProblemSolutionDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -97,7 +100,7 @@ export default async function ProblemSolutionDetailPage({
                 {psdocs.map((psdoc) => (
                   <SolutionItem
                     key={psdoc._id}
-                    pid={pdoc.pid}
+                    pid={problemId}
                     psdoc={psdoc}
                     udict={udict}
                     userVote={pssdict[psdoc._id]?.vote ?? 0}
@@ -122,7 +125,7 @@ export default async function ProblemSolutionDetailPage({
           <Card>
             <CardContent className="pt-6">
               <Link
-                href={`/p/${encodeURIComponent(pdoc.pid)}/solution`}
+                href={`/p/${encodeURIComponent(problemId)}/solution`}
                 className="block w-full text-center text-sm hover:underline"
               >
                 查看全部 {data.pscount ?? psdocs.length} 条题解
@@ -138,8 +141,8 @@ export default async function ProblemSolutionDetailPage({
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p>
-                <Link href={`/p/${encodeURIComponent(pdoc.pid)}`} className="font-medium hover:underline">
-                  {pdoc.pid} · {pdoc.title}
+                <Link href={`/p/${encodeURIComponent(problemId)}`} className="font-medium hover:underline">
+                  {problemId} · {pdoc.title}
                 </Link>
               </p>
               <ul className="flex gap-4 text-muted-foreground">
@@ -158,10 +161,10 @@ export default async function ProblemSolutionDetailPage({
             </CardContent>
           </Card>
           <Button asChild variant="outline" className="w-full">
-            <Link href={`/p/${encodeURIComponent(pdoc.pid)}`}>返回题目</Link>
+            <Link href={`/p/${encodeURIComponent(problemId)}`}>返回题目</Link>
           </Button>
           <Button asChild variant="outline" className="w-full">
-            <Link href={`/p/${encodeURIComponent(pdoc.pid)}/solution`}>返回题解列表</Link>
+            <Link href={`/p/${encodeURIComponent(problemId)}/solution`}>返回题解列表</Link>
           </Button>
         </div>
       </div>

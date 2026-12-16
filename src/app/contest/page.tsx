@@ -37,10 +37,18 @@ function ImportantContest({
   attended: boolean;
 }) {
   return (
-    <Card className={view === 'live' ? 'border-green-500/50' : ''}>
+    <Card className={view === 'live' ? 'border-emerald-500/30' : ''}>
       <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          <p
+            className={
+              view === 'live'
+                ? 'mb-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400'
+                : 'mb-1 text-sm font-semibold text-primary'
+            }
+          >
+            {title}
+          </p>
           <h2 className="text-xl font-bold">
             <Link href={`/contest/${tdoc.docId}`} className="hover:underline">
               {tdoc.title}
@@ -52,11 +60,11 @@ function ImportantContest({
             {contestDurationHours(tdoc)} 小时 · 参赛：{tdoc.attend ?? 0} 人
           </p>
         </div>
-        <div className="text-right">
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:flex-col">
           <Button asChild>
             <Link href={`/contest/${tdoc.docId}`}>查看详情</Link>
           </Button>
-          <p className="mt-2 text-sm text-muted-foreground">{attended ? '✓ 已报名' : '未报名'}</p>
+          <p className="text-sm text-muted-foreground">{attended ? '✓ 已报名' : '未报名'}</p>
         </div>
       </CardContent>
     </Card>
@@ -115,15 +123,25 @@ export default async function ContestListPage({
             {rule ? `${CONTEST_RULE_TEXT[rule] ?? rule}比赛` : '全部比赛'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            匿名可看列表与详情；报名参赛须登录且有参赛权限。
+            查看赛程和比赛规则，登录后可报名参赛。
           </p>
         </div>
-        <form action="/contest" method="get" className="flex flex-wrap gap-2">
-          <Input name="q" defaultValue={q} placeholder="搜索比赛…" className="w-44" />
+        <form
+          action="/contest"
+          method="get"
+          className="grid w-full grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:w-auto"
+        >
+          <Input
+            name="q"
+            defaultValue={q}
+            aria-label="搜索比赛"
+            placeholder="搜索比赛…"
+            className="col-span-3 sm:w-44"
+          />
           <select
             name="group"
             defaultValue={group}
-            className="rounded-md border bg-background px-2 py-2 text-sm"
+            className="min-w-0 rounded-lg border bg-card px-2 py-2 text-sm"
             aria-label="分组筛选"
           >
             <option value="">全部分组</option>
@@ -137,7 +155,7 @@ export default async function ContestListPage({
           <select
             name="rule"
             defaultValue={rule}
-            className="rounded-md border bg-background px-2 py-2 text-sm"
+            className="min-w-0 rounded-lg border bg-card px-2 py-2 text-sm"
             aria-label="赛制筛选"
           >
             <option value="">全部赛制</option>
@@ -153,12 +171,22 @@ export default async function ContestListPage({
 
       {live.map((tdoc) => (
         <div key={tdoc.docId} className="mb-4">
-          <ImportantContest view="live" title="进行中…" tdoc={tdoc} attended={Boolean(tsdict[tdoc.docId]?.attend)} />
+          <ImportantContest
+            view="live"
+            title="进行中"
+            tdoc={tdoc}
+            attended={Boolean(tsdict[tdoc.docId]?.attend)}
+          />
         </div>
       ))}
       {ready.map((tdoc) => (
         <div key={tdoc.docId} className="mb-4">
-          <ImportantContest view="ready" title="即将开始" tdoc={tdoc} attended={Boolean(tsdict[tdoc.docId]?.attend)} />
+          <ImportantContest
+            view="ready"
+            title="即将开始"
+            tdoc={tdoc}
+            attended={Boolean(tsdict[tdoc.docId]?.attend)}
+          />
         </div>
       ))}
 
@@ -210,7 +238,9 @@ export default async function ContestListPage({
                         {tdoc.rated ? <li>Rated</li> : null}
                         <li>时长 {contestDurationHours(tdoc)} 小时</li>
                         <li>参赛 {tdoc.attend ?? 0} 人</li>
-                        {tsdict[tdoc.docId]?.attend ? <li className="text-green-600 dark:text-green-400">✓ 已报名</li> : null}
+                        {tsdict[tdoc.docId]?.attend ? (
+                          <li className="text-green-600 dark:text-green-400">✓ 已报名</li>
+                        ) : null}
                       </ul>
                     </div>
                   </li>
@@ -221,7 +251,13 @@ export default async function ContestListPage({
         </CardContent>
       </Card>
 
-      <Pagination page={data.page} totalPages={data.tpcount ?? 1} basePath="/contest" query={query} className="mt-6" />
+      <Pagination
+        page={data.page}
+        totalPages={data.tpcount ?? 1}
+        basePath="/contest"
+        query={query}
+        className="mt-6"
+      />
     </div>
   );
 }

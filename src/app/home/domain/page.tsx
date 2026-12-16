@@ -27,7 +27,7 @@ export default async function HomeDomainPage() {
     const message =
       loadError instanceof HydroError ? loadError.message : '域列表加载失败，请稍后重试。';
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="min-w-0">
         <Card>
           <CardHeader>
             <CardTitle>域列表加载失败</CardTitle>
@@ -50,12 +50,12 @@ export default async function HomeDomainPage() {
   const role = data.role ?? {};
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="min-w-0">
       <div className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>我的域</CardTitle>
-            <CardDescription>对应 Hydro 原版：home_domain（/home/domain）</CardDescription>
+            <CardDescription>查看已加入的域和你在各域的角色。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {ddocs.length === 0 && (
@@ -83,16 +83,16 @@ export default async function HomeDomainPage() {
               </div>
             ))}
             <p className="text-xs text-muted-foreground">
-              收藏/退出域的操作本批未接（只读展示）；system 主域不能退出。
+              有管理权限的域会显示管理入口。
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id="create-domain">
           <CardHeader>
             <CardTitle>新建域</CardTitle>
             <CardDescription>
-              对应 Hydro 原版：home_domain_create（/home/domain/create）
+              为课程或团队创建独立的练习空间。
             </CardDescription>
           </CardHeader>
           <CardContent>

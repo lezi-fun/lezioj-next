@@ -1,3 +1,5 @@
+import { ChevronRight, Trophy, GraduationCap, ClipboardList, ChartNoAxesColumn, Megaphone, Lightbulb, Quote, Star, Clock3 } from 'lucide-react';
+import { problemPath } from '@/lib/navigation';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,18 +53,23 @@ function formatRelative(tsSeconds: number): string {
   return new Date(tsSeconds * 1000).toLocaleDateString('zh-CN');
 }
 
-function SectionCard({ title, href, children }: { title: string; href?: string; children: ReactNode }) {
+const sectionIcons = {
+  比赛: Trophy, 作业: ClipboardList, 训练: GraduationCap, 排名: ChartNoAxesColumn,
+  站点公告: Megaphone, 一言: Quote, 收藏题目: Star, 最新题目: Clock3, 推荐: Lightbulb,
+};
+
+function SectionCard({ title, href, children }: { title: keyof typeof sectionIcons; href?: string; children: ReactNode }) {
+  const Icon = sectionIcons[title];
+  const heading = <><Icon size={18} className="text-primary" aria-hidden />{title}</>;
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-4 sm:pb-4">
         <CardTitle>
           {href ? (
-            <Link href={href} className="hover:underline">
-              {title}
+            <Link href={href} className="flex items-center gap-2 hover:text-primary">
+              {heading}<ChevronRight className="ml-auto text-muted-foreground" size={16} aria-hidden />
             </Link>
-          ) : (
-            title
-          )}
+          ) : <span className="flex items-center gap-2">{heading}</span>}
         </CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -75,11 +82,9 @@ function BulletinSection({ domain }: { domain: HomepageResponse['domain'] }) {
   const bulletin = typeof domain?.bulletin === 'string' ? domain.bulletin.trim() : '';
   if (!bulletin) return null;
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <Markdown content={bulletin} />
-      </CardContent>
-    </Card>
+    <SectionCard title="站点公告">
+      <Markdown content={bulletin} />
+    </SectionCard>
   );
 }
 
@@ -98,14 +103,14 @@ function ContestSection({ payload }: { payload: unknown }) {
           const begin = new Date(tdoc.beginAt);
           return (
             <li key={tdoc.docId} className="flex gap-4">
-              <div className="w-12 shrink-0 text-center">
-                <div className="text-2xl font-bold leading-none">{Number.isNaN(begin.getTime()) ? '' : begin.getDate()}</div>
+              <div className="w-16 shrink-0 self-start rounded-xl bg-accent py-2 text-center text-primary">
+                <div className="text-xl font-bold leading-none">{Number.isNaN(begin.getTime()) ? '' : begin.getDate()}</div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {Number.isNaN(begin.getTime()) ? '' : `${begin.getFullYear()}-${begin.getMonth() + 1}`}
                 </div>
               </div>
               <div className="min-w-0">
-                <Link href={`/contest/${tdoc.docId}`} className="font-medium hover:underline">
+                <Link href={`/contest/${tdoc.docId}`} className="font-semibold hover:text-primary">
                   {tdoc.title}
                 </Link>
                 <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -142,14 +147,14 @@ function HomeworkSection({ payload }: { payload: unknown }) {
           const penalty = new Date(tdoc.penaltySince ?? '');
           return (
             <li key={tdoc.docId} className="flex gap-4">
-              <div className="w-12 shrink-0 text-center">
-                <div className="text-2xl font-bold leading-none">{Number.isNaN(penalty.getTime()) ? '' : penalty.getDate()}</div>
+              <div className="w-16 shrink-0 self-start rounded-xl bg-accent py-2 text-center text-primary">
+                <div className="text-xl font-bold leading-none">{Number.isNaN(penalty.getTime()) ? '' : penalty.getDate()}</div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {Number.isNaN(penalty.getTime()) ? '' : `${penalty.getFullYear()}-${penalty.getMonth() + 1}`}
                 </div>
               </div>
               <div className="min-w-0">
-                <Link href={`/homework/${tdoc.docId}`} className="font-medium hover:underline">
+                <Link href={`/homework/${tdoc.docId}`} className="font-semibold hover:text-primary">
                   {tdoc.title}
                 </Link>
                 <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -187,12 +192,12 @@ function TrainingSection({ payload }: { payload: unknown }) {
           const progress = pids.length ? Math.round((100 * doneCount) / pids.length) : 0;
           return (
             <li key={tdoc.docId} className="flex gap-4">
-              <div className="w-12 shrink-0 text-center">
-                <div className="text-2xl font-bold leading-none">{tdoc.attend ?? 0}</div>
+              <div className="w-16 shrink-0 self-start rounded-xl bg-accent py-2 text-center text-primary">
+                <div className="text-xl font-bold leading-none">{tdoc.attend ?? 0}</div>
                 <div className="mt-1 text-xs text-muted-foreground">已报名</div>
               </div>
               <div className="min-w-0">
-                <Link href={`/training/${tdoc.docId}`} className="font-medium hover:underline">
+                <Link href={`/training/${tdoc.docId}`} className="font-semibold hover:text-primary">
                   {tdoc.title}
                 </Link>
                 {tdoc.content && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{tdoc.content}</p>}
@@ -225,7 +230,7 @@ function RankingSection({ payload, udict }: { payload: unknown; udict: Record<st
             <th className="w-12 py-1 font-medium">排名</th>
             <th className="py-1 font-medium">用户名</th>
             <th className="py-1 text-right font-medium">RP</th>
-            <th className="py-1 font-medium">简介</th>
+            <th className="py-1 pl-4 font-medium">简介</th>
           </tr>
         </thead>
         <tbody>
@@ -240,7 +245,7 @@ function RankingSection({ payload, udict }: { payload: unknown; udict: Record<st
                   </Link>
                 </td>
                 <td className="py-2 text-right">{Math.round(udoc?.rp ?? 0)}</td>
-                <td className="max-w-0 truncate py-2 text-muted-foreground">{(udoc?.bio ?? '').slice(0, 64)}</td>
+                <td className="max-w-0 truncate py-2 pl-4 text-muted-foreground">{(udoc?.bio ?? '').slice(0, 64)}</td>
               </tr>
             );
           })}
@@ -308,8 +313,8 @@ function StarredProblemsSection({ payload }: { payload: unknown }) {
   return (
     <SectionCard title="收藏题目">
       {pdocs.map((pdoc) => (
-        <p key={pdoc.pid} className="py-1 text-sm">
-          <Link href={`/p/${pdoc.pid}`} className="hover:underline">
+        <p key={pdoc.docId} className="py-1 text-sm">
+          <Link href={problemPath(pdoc.pid || pdoc.docId)} className="hover:underline">
             {pdoc.pid} {pdoc.title}
           </Link>
         </p>
@@ -323,16 +328,16 @@ function RecentProblemsSection({ payload }: { payload: unknown }) {
   const [pdocs] = (Array.isArray(payload) ? payload : [[]]) as [ProblemDoc[]];
   if (!pdocs.length) return null;
   return (
-    <SectionCard title="最新题目">
+    <SectionCard title="最新题目" href="/p">
       {pdocs.map((pdoc) => (
         <p
-          key={pdoc.pid}
+          key={pdoc.docId}
           className="-mx-2 flex items-baseline justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors hover:bg-accent"
         >
-          <Link href={`/p/${pdoc.pid}`} className="min-w-0 truncate hover:underline">
+          <Link href={problemPath(pdoc.pid || pdoc.docId)} className="min-w-0 truncate hover:underline">
             {pdoc.title}
           </Link>
-          <span className="shrink-0 text-xs text-muted-foreground">{formatRelative(objectIdTimestamp(pdoc._id))}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{formatRelative(objectIdTimestamp(pdoc._id ?? ''))}</span>
         </p>
       ))}
     </SectionCard>

@@ -98,6 +98,7 @@ export default async function HomeworkListPage({
   const nextMonth =
     month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
   const monthParam = `${year}-${String(month).padStart(2, '0')}`;
+  if (view === 'calendar') query.month = monthParam;
   const monthAgenda = [...byDay.entries()]
     .sort(([dayA], [dayB]) => dayA - dayB)
     .flatMap(([day, items]) => items.map((item) => ({ ...item, day })));
@@ -118,11 +119,14 @@ export default async function HomeworkListPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">全部作业</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            匿名可看列表；题目须领取作业后查看。日历视图按截止日期（`calendar` 的
-            `endAt`）排布本页作业。
+            领取作业后即可查看题目。日历按截止日期展示本页作业。
           </p>
         </div>
         <form action="/homework" method="get" className="flex flex-wrap gap-2">
+          {view === 'calendar' && <>
+            <input type="hidden" name="view" value="calendar" />
+            <input type="hidden" name="month" value={monthParam} />
+          </>}
           <Input name="q" defaultValue={q} placeholder="搜索作业…" className="w-44" />
           <select
             name="group"

@@ -1,3 +1,4 @@
+import { pageSegment } from '@/lib/navigation';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -35,7 +36,7 @@ export default async function ProblemConfigPage({
 }: {
   params: Promise<{ pid: string }>;
 }) {
-  const { pid } = await params;
+  const pid = pageSegment((await params).pid);
   const session = await getSession();
 
   let raw: unknown = null;

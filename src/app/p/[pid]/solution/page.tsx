@@ -1,3 +1,4 @@
+import { pageSegment } from '@/lib/navigation';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -44,7 +45,7 @@ export default async function ProblemSolutionListPage({
   params: Promise<{ pid: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
-  const { pid } = await params;
+  const pid = pageSegment((await params).pid);
   const sp = await searchParams;
   const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
 
@@ -85,6 +86,7 @@ export default async function ProblemSolutionListPage({
   if (isHydroRedirect(raw)) redirect(raw.url);
   const data = raw as ProblemSolutionsResponse;
   const pdoc = data.pdoc;
+  const problemId = pdoc.pid || String(pdoc.docId);
   const psdocs = data.psdocs ?? [];
   const udict = data.udict ?? {};
   const pssdict = data.pssdict ?? {};
@@ -97,7 +99,7 @@ export default async function ProblemSolutionListPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -106,12 +108,12 @@ export default async function ProblemSolutionListPage({
             <CardContent>
               {canCreate && session ? (
                 <div className="mb-6">
-                  <SolutionComposer pid={pdoc.pid} uname={session.uname} />
+                  <SolutionComposer pid={problemId} uname={session.uname} />
                 </div>
               ) : session === null ? (
                 <p className="mb-6 text-sm text-muted-foreground">
                   <Link
-                    href={`/login?redirect=${encodeURIComponent(`/p/${encodeURIComponent(pdoc.pid)}/solution`)}`}
+                    href={`/login?redirect=${encodeURIComponent(`/p/${encodeURIComponent(problemId)}/solution`)}`}
                     className="text-primary hover:underline"
                   >
                     登录后发表题解
@@ -129,7 +131,7 @@ export default async function ProblemSolutionListPage({
                   {psdocs.map((psdoc) => (
                     <SolutionItem
                       key={psdoc._id}
-                      pid={pdoc.pid}
+                      pid={problemId}
                       psdoc={psdoc}
                       udict={udict}
                       userVote={pssdict[psdoc._id]?.vote ?? 0}
@@ -153,7 +155,7 @@ export default async function ProblemSolutionListPage({
               <Pagination
                 page={data.page ?? page}
                 totalPages={data.pcount ?? 1}
-                basePath={`/p/${encodeURIComponent(pdoc.pid)}/solution`}
+                basePath={`/p/${encodeURIComponent(problemId)}/solution`}
                 className="mt-6"
               />
             </CardContent>
@@ -167,8 +169,8 @@ export default async function ProblemSolutionListPage({
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p>
-                <Link href={`/p/${encodeURIComponent(pdoc.pid)}`} className="font-medium hover:underline">
-                  {pdoc.pid} · {pdoc.title}
+                <Link href={`/p/${encodeURIComponent(problemId)}`} className="font-medium hover:underline">
+                  {problemId} · {pdoc.title}
                 </Link>
               </p>
               <ul className="flex gap-4 text-muted-foreground">
@@ -187,7 +189,7 @@ export default async function ProblemSolutionListPage({
             </CardContent>
           </Card>
           <Button asChild variant="outline" className="w-full">
-            <Link href={`/p/${encodeURIComponent(pdoc.pid)}`}>返回题目</Link>
+            <Link href={`/p/${encodeURIComponent(problemId)}`}>返回题目</Link>
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link href="/p">返回题目列表</Link>

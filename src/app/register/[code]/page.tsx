@@ -41,7 +41,7 @@ export default async function RegisterWithCodePage({
           <CardHeader>
             <CardTitle>注册链接无效</CardTitle>
             <CardDescription>
-              对应 Hydro 原版：user_register_with_code（/register/:code）
+              为新账号设置用户名和密码。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -67,7 +67,7 @@ export default async function RegisterWithCodePage({
         <CardHeader>
           <CardTitle>完成注册</CardTitle>
           <CardDescription>
-            对应 Hydro 原版：user_register_with_code（/register/:code）
+            为新账号设置用户名和密码。
           </CardDescription>
         </CardHeader>
         <CardContent>

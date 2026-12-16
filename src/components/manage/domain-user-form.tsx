@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bffFetch, HydroError, type DomainRole, type DomainUserEntry } from '@/lib/hydro';
+import { withDomain, bffFetch, HydroError, type DomainRole, type DomainUserEntry } from '@/lib/hydro';
 import { tRoleName } from '@/lib/i18n-perms';
 import { Button } from '@/components/ui/button';
 import { DangerousAction } from '@/components/manage/dangerous-action';
@@ -43,7 +43,6 @@ export function DomainUserForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const suffix = domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
   const allUsers = Object.entries(rudocs).flatMap(([roleId, users]) =>
     users.map((u) => ({ ...u, roleId })),
   );
@@ -63,7 +62,7 @@ export function DomainUserForm({
     setError(null);
     setSaved(false);
     try {
-      const result = await bffFetch<{ url?: string }>(`domain/user${suffix}`, {
+      const result = await bffFetch<{ url?: string }>(withDomain('domain/user', domainId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ uids: [...selected], role, join }),

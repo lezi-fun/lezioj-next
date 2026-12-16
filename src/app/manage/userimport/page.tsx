@@ -34,14 +34,15 @@ export default async function ManageUserImportPage() {
     );
   }
 
+  let raw: unknown;
   let loadError: unknown = null;
   try {
-    const raw = await getUserImport(await getRequestContext());
-    if (isHydroRedirect(raw)) redirect(raw.url);
+    raw = await getUserImport(await getRequestContext());
   } catch (error) {
     loadError = error;
   }
 
+  if (isHydroRedirect(raw)) redirect(raw.url);
   if (loadError) {
     const message =
       loadError instanceof HydroError ? loadError.message : '批量导入页加载失败，请稍后重试。';
@@ -63,7 +64,7 @@ export default async function ManageUserImportPage() {
         <CardHeader>
           <CardTitle>批量导入用户</CardTitle>
           <CardDescription>
-            对应 Hydro 原版：manage_user_import（/manage/userimport）
+            先预览导入结果，确认无误后再创建账号。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -78,8 +79,7 @@ export default async function ManageUserImportPage() {
       <CardHeader>
         <CardTitle>批量导入用户</CardTitle>
         <CardDescription>
-          对应 Hydro 原版：manage_user_import（/manage/userimport）·
-          先预览校验，再确认建号
+          先预览导入结果，确认无误后再创建账号。
         </CardDescription>
       </CardHeader>
       <CardContent>

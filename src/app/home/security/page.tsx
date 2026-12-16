@@ -54,7 +54,7 @@ export default async function HomeSecurityPage() {
     const message =
       loadError instanceof HydroError ? loadError.message : '安全页加载失败，请稍后重试。';
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="min-w-0">
         <Card>
           <CardHeader>
             <CardTitle>安全页加载失败</CardTitle>
@@ -80,30 +80,13 @@ export default async function HomeSecurityPage() {
   const authnEnabled = session?.authn === true || authenticators.length > 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link href="/home/settings/preference">偏好设置</Link>
-        </Button>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/home/settings/account">个人资料</Link>
-        </Button>
-        <Button asChild variant="default" size="sm">
-          <Link href="/home/security">安全设置</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/user/delete">注销账号</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/home/messages">站内消息</Link>
-        </Button>
-      </div>
+    <div className="min-w-0">
 
       <div className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>修改密码</CardTitle>
-            <CardDescription>对应 Hydro 原版：home_security（/home/security）</CardDescription>
+            <CardDescription>请使用与其他网站不同的密码。</CardDescription>
           </CardHeader>
           <CardContent>
             <ChangePasswordForm />
@@ -209,12 +192,15 @@ export default async function HomeSecurityPage() {
                 .filter((m) => !relations.some((r) => r.platform === m.id))
                 .map((m) => (
                   <p key={m.id} className="text-muted-foreground">
-                    可绑定：{m.text ?? m.name ?? m.id}（绑定入口本批未接）
+                    可绑定：{m.text ?? m.name ?? m.id}（暂不支持在此绑定）
                   </p>
                 ))}
             </CardContent>
           </Card>
         )}
+        <div className="flex justify-end">
+          <Link href="/user/delete" className="rounded-md px-2 py-2 text-sm text-destructive hover:underline">注销账号</Link>
+        </div>
       </div>
     </div>
   );

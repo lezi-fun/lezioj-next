@@ -1,3 +1,4 @@
+import { domainPath, loginHref } from '@/lib/navigation';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
 import {
@@ -28,17 +29,17 @@ export default async function DomainPermissionPage({
   searchParams: Promise<{ domainId?: string }>;
 }) {
   const sp = await searchParams;
-  const domainId = sp.domainId ?? 'system';
+  const domainId = typeof sp.domainId === 'string' && sp.domainId ? sp.domainId : 'system';
 
-  const session = await getSession();
-  if (!session) redirect(`/login?redirect=%2Fdomain%2Fpermission`);
+  const session = domainId === 'system' ? await getSession() : await getSession(domainId);
+  if (!session) redirect(loginHref(domainPath('permission', domainId)));
   if (!hasDomainPerm(session, PERM_EDIT_DOMAIN)) {
     return (
       <PermissionDenied
         title="域权限矩阵"
         hydroPage="domain_permission（/domain/permission）"
         requirement="PERM_EDIT_DOMAIN（域管理员）"
-        backHref="/domain/dashboard"
+        backHref={domainPath('dashboard', domainId)}
         backLabel="返回域仪表盘"
       />
     );
@@ -63,7 +64,7 @@ export default async function DomainPermissionPage({
           title="域权限矩阵"
           hydroPage="domain_permission（/domain/permission）"
           requirement="PERM_EDIT_DOMAIN（域管理员）"
-          backHref="/domain/dashboard"
+          backHref={domainPath('dashboard', domainId)}
           backLabel="返回域仪表盘"
         />
       );

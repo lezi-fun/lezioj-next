@@ -535,14 +535,27 @@ FLAG_HIDDEN` 与 `setting_storage` 家族项不渲染。
 ## 怎么跑
 
 ```bash
-cd oj-frontend
-npm install
+cd lezioj-next
+npm ci
+npm test         # 导航及 Next.js 重定向测试，使用 Node.js 22.18+ 或 24 LTS
 npm run dev      # 开发：http://localhost:3000
 npm run build    # 生产构建（Turbopack）
 npm run start    # 生产：http://localhost:3202（standalone）
 npm run lint
 npx prettier --write .
 ```
+
+`npm run build` 会将 `public`（含自托管的 Monaco）和 `.next/static` 一起复制进
+`.next/standalone`。部署时保留整个目录。若跳过 npm 生命周期直接运行 `next build`，
+需再执行 `npm run postbuild`。同源部署仍需由反向代理把 `/oauth/*` 和 WebSocket
+连接交给 Hydro。
+
+导航回归可以用测试账号检查以下路径。
+
+- 从题库搜索结果的第二页进入题目，点击“返回题目列表”，确认关键词、排序和页码保持不变。
+- 在开放中的比赛或作业点击“提交”，确认题面和提交请求的地址都保留 `tid`。按 Esc 关闭面板后刷新，应保留当前题目且不再弹出面板。
+- 进入比赛的“我的提交”，按题号筛选，翻页后打开记录并返回，确认比赛、用户和筛选条件都保留。
+- 使用手机宽度打开个人菜单，进入设置和“我的域”，切换到其他域的成员页，确认地址保留域 ID。
 
 本地验证（第六批工具，均在 `..` 即 `~/workspace/oj-nextjs-rewrite/` 下持久化）：
 

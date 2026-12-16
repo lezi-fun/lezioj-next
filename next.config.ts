@@ -27,6 +27,23 @@ const nextConfig: NextConfig = {
   // 否则 `/discuss/123/edit` 会被当成节点链接吃掉。
   async redirects() {
     return [
+      // 只改页面入口。保留查询和锚点，API、下载与 OAuth 仍由 Hydro 处理。
+      { source: '/d/system/:path*', destination: '/:path*', permanent: false },
+      {
+        source: '/d/:domainId/domain/:page(dashboard|edit|user|permission|role|group|join_applications)',
+        destination: '/domain/:page?domainId=:domainId',
+        permanent: false,
+      },
+      { source: '/d/:domainId/user/sudo', destination: '/user/sudo', permanent: false },
+      { source: '/d/:domainId/login', destination: '/login', permanent: false },
+      { source: '/home', destination: '/home/settings/preference', permanent: false },
+      { source: '/home/settings', destination: '/home/settings/preference', permanent: false },
+      { source: '/home/domain/create', destination: '/home/domain#create-domain', permanent: false },
+      { source: '/problem', destination: '/p', permanent: false },
+      { source: '/p/:pid/submit', destination: '/p/:pid?submit=1', permanent: false },
+      { source: '/contest/:tid/management', destination: '/contest/:tid/manage', permanent: false },
+      { source: '/homework/:tid/file', destination: '/homework/:tid/files', permanent: false },
+      { source: '/training/:tid/file', destination: '/training/:tid/files', permanent: false },
       { source: '/discuss', destination: '/discussion', permanent: true },
       { source: '/discuss/:did', destination: '/discussion/:did', permanent: true },
       { source: '/discuss/:did/edit', destination: '/discussion/:did/edit', permanent: true },

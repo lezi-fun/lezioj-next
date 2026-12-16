@@ -3,6 +3,7 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import Link from 'next/link';
 import { bffFetch, HydroError, type ProblemDoc } from '@/lib/hydro';
+import { problemPath, withListReturn } from '@/lib/navigation';
 import { statusCategory, statusShort } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -55,16 +56,19 @@ export type ProblemStatusEntry = {
  *   勾选只覆盖当前页（与原版复选框一致；原版另有跨页选择器，本次不做）。
  */
 export function ProblemList({
+  listHref,
   pdocs,
   psdict,
   canSeeStatus,
   canManage,
 }: {
+  listHref: string;
   pdocs: ProblemDoc[];
   psdict: Record<string, ProblemStatusEntry>;
   canSeeStatus: boolean;
   canManage: boolean;
 }) {
+  const href = (problem: ProblemDoc) => withListReturn(problemPath(problem.pid || problem.docId), listHref);
   const [editMode, setEditMode] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
@@ -295,7 +299,7 @@ export function ProblemList({
       )}
 
       {/* 桌面端（md 以上）表格。 */}
-      <Card className="hidden md:block">
+      <Card className="hidden overflow-hidden md:block">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -332,7 +336,7 @@ export function ProblemList({
                       <TableCell>
                         <input
                           type="checkbox"
-                          aria-label={`选择题目 ${pdoc.pid}`}
+                          aria-label={`选择题目 ${pdoc.pid || pdoc.docId}`}
                           checked={checked}
                           onChange={(e) => toggleOne(pdoc.docId, e.target.checked)}
                         />
@@ -340,23 +344,27 @@ export function ProblemList({
                     )}
                     {editMode && <TableCell className="font-mono">{pdoc.docId}</TableCell>}
                     <TableCell className="font-mono">
-                      <Link href={`/p/${pdoc.pid}`} className="hover:underline">
-                        {pdoc.pid}
+                      <Link href={href(pdoc)} className="font-medium text-primary hover:underline">
+                        {pdoc.pid || pdoc.docId}
                       </Link>
                     </TableCell>
                     {showStatus && <TableCell>{statusCell(psdoc)}</TableCell>}
                     <TableCell>
-                      <Link href={`/p/${pdoc.pid}`} className="hover:underline">
+                      <Link href={href(pdoc)} className="font-semibold hover:text-primary">
                         {pdoc.title}
                       </Link>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {(pdoc.tag ?? []).join(', ') || '—'}
+                      <div className="flex max-w-64 flex-wrap gap-1.5">
+                        {pdoc.tag?.map((tag) => (
+                          <Link key={tag} href={`/p?q=${encodeURIComponent('category:' + tag)}`} className="rounded-md bg-muted px-2 py-1 text-xs hover:bg-accent hover:text-primary">{tag}</Link>
+                        ))}
+                      </div>
                     </TableCell>
                     <TableCell>{difficultyLabel(pdoc.difficulty)}</TableCell>
                     <TableCell className="text-right">{pdoc.nSubmit ?? 0}</TableCell>
                     <TableCell className="text-right">{pdoc.nAccept ?? 0}</TableCell>
-                    <TableCell className="text-right">{acceptance(pdoc)}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{acceptance(pdoc)}</TableCell>
                   </TableRow>
                 );
               })}
@@ -388,7 +396,7 @@ export function ProblemList({
                   : '';
                 const meta = (
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {pdoc.pid} · 难度 {difficultyLabel(pdoc.difficulty)} · 通过率{' '}
+                    {pdoc.pid || pdoc.docId} · 难度 {difficultyLabel(pdoc.difficulty)} · 通过率{' '}
                     {acceptance(pdoc)}
                     {statusText}
                   </span>
@@ -397,7 +405,7 @@ export function ProblemList({
                   return (
                     <Link
                       key={pdoc._id}
-                      href={`/p/${pdoc.pid}`}
+                      href={href(pdoc)}
                       className="block px-4 py-3.5 hover:bg-accent"
                     >
                       <span className="block truncate font-medium leading-6">{pdoc.title}</span>
@@ -409,12 +417,12 @@ export function ProblemList({
                   <div key={pdoc._id} className="flex items-start gap-3 px-4 py-3.5 hover:bg-accent">
                     <input
                       type="checkbox"
-                      aria-label={`选择题目 ${pdoc.pid}`}
+                      aria-label={`选择题目 ${pdoc.pid || pdoc.docId}`}
                       checked={checked}
                       onChange={(e) => toggleOne(pdoc.docId, e.target.checked)}
                       className="mt-1 h-4 w-4 shrink-0"
                     />
-                    <Link href={`/p/${pdoc.pid}`} className="min-w-0 flex-1">
+                    <Link href={href(pdoc)} className="min-w-0 flex-1">
                       <span className="block truncate font-medium leading-6">{pdoc.title}</span>
                       {meta}
                     </Link>

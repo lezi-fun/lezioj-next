@@ -1,3 +1,5 @@
+import { listPath } from '@/lib/navigation';
+import { STATUS_TEXTS } from '@/lib/status';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -26,8 +28,7 @@ export const instant = false;
  * 实时推送（第六批已接）：`RecordLiveList` 订阅
  * `/record-conn?noTemplate=1`，收到 `{rdoc}` 推送时就地更新对应行；
  * 新行在第 1 页时插到表头（原版 `record_main` 页同款规则）。
- * 注意：状态筛选（`status`）原版不进 WS 参数，推送的行即使不在当前
- * status 筛选内也会显示出来——与原版行为一致。
+ * 服务端推送不按语言或状态过滤，客户端按当前筛选条件更新。
  */
 export default async function RecordListPage({
   searchParams,
@@ -46,10 +47,10 @@ export default async function RecordListPage({
   const pid = sp.pid ?? '';
   const uidOrName = sp.uidOrName ?? '';
   const lang = sp.lang ?? '';
-  const status = sp.status !== undefined && sp.status !== '' ? Number.parseInt(sp.status, 10) : undefined;
+  const status =
+    sp.status && Object.hasOwn(STATUS_TEXTS, sp.status) ? Number(sp.status) : undefined;
   // 比赛/作业“全部提交”入口带 `tid`：Hydro 按 `contest: tid` 过滤（见 `getRecordList` 注释）。
   const tid = sp.tid ?? '';
-
 
   // R1：重判按钮的权限位由服务端会话（`getSession()` 的 `perm`）判定，
   // 无 PERM_REJUDGE 的用户绝不会看到按钮；记录侧的 hack/pretest 判定
@@ -60,13 +61,17 @@ export default async function RecordListPage({
   let raw: unknown = null;
   let loadError: unknown = null;
   try {
-    raw = await getRecordList({ page, pid, uidOrName, lang, status, tid }, await getRequestContext());
+    raw = await getRecordList(
+      { page, pid, uidOrName, lang, status, tid },
+      await getRequestContext(),
+    );
   } catch (error) {
     loadError = error;
   }
 
   if (loadError) {
-    const message = loadError instanceof HydroError ? loadError.message : '记录加载失败，请稍后重试。';
+    const message =
+      loadError instanceof HydroError ? loadError.message : '记录加载失败，请稍后重试。';
     return (
       <div className="mx-auto max-w-6xl px-4 py-10">
         <Card>
@@ -89,7 +94,7 @@ export default async function RecordListPage({
   const data = raw as RecordListResponse;
   const rdocs = data.rdocs ?? [];
   const udict = data.udict ?? {};
-  const totalPages = data.rpcount ?? (rdocs.length > 0 ? page : 1);
+  const totalPages = data.rpcount;
 
   const query: Record<string, string> = {};
   if (pid) query.pid = pid;
@@ -97,43 +102,88 @@ export default async function RecordListPage({
   if (lang) query.lang = lang;
   if (status !== undefined) query.status = String(status);
   if (tid) query.tid = tid;
+  const listHref = listPath('/record', query, page);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">提交记录</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            判题状态实时推送（/record-conn，noTemplate=1 结构化记录）已接入：列表会自动更新对应行。
-          </p>
-        </div>
-        <form action="/record" method="get" className="flex flex-wrap gap-2">
-          <Input name="pid" defaultValue={pid} placeholder="题号，如 P1000" className="w-36" />
-          <Input name="uidOrName" defaultValue={uidOrName} placeholder="用户 ID / 用户名" className="w-40" />
-          <Input name="lang" defaultValue={lang} placeholder="语言，如 cc" className="w-28" />
-          <select
-            name="status"
-            defaultValue={status === undefined ? '' : String(status)}
-            className="rounded-md border bg-background px-2 py-2 text-sm"
-            aria-label="状态筛选"
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">提交记录</h1>
+        {tid && data.tdoc && (
+          <Link
+            href={data.tdoc.rule === 'homework' ? `/homework/${tid}` : `/contest/${tid}`}
+            className="text-sm font-medium text-primary hover:underline"
           >
-            <option value="">全部状态</option>
-            <option value="0">Waiting</option>
-            <option value="1">Accepted</option>
-            <option value="2">Wrong Answer</option>
-            <option value="3">Time Exceeded</option>
-            <option value="4">Memory Exceeded</option>
-            <option value="6">Runtime Error</option>
-            <option value="7">Compile Error</option>
-            <option value="20">Running</option>
-          </select>
-          <Button type="submit">筛选</Button>
-        </form>
+            {data.tdoc.title}
+          </Link>
+        )}
       </div>
+      <form
+        key={listHref}
+        action="/record"
+        method="get"
+        className="mb-4 grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:grid-cols-3 lg:flex"
+      >
+        {tid && <input type="hidden" name="tid" value={tid} />}
+        <Input name="pid" aria-label="题号" defaultValue={pid} placeholder="题号 / P1000" />
+        <Input
+          name="uidOrName"
+          aria-label="用户 ID 或用户名"
+          defaultValue={uidOrName}
+          placeholder="用户 ID / 用户名"
+        />
+        <Input name="lang" aria-label="语言" defaultValue={lang} placeholder="语言，如 cc" />
+        <select
+          name="status"
+          defaultValue={status ?? ''}
+          className="min-w-0 rounded-md border bg-background px-2 text-sm lg:shrink-0"
+          aria-label="状态筛选"
+        >
+          <option value="">全部状态</option>
+          {Object.entries(STATUS_TEXTS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <Button type="submit">筛选</Button>
+        <Button asChild variant="ghost">
+          <Link href={listPath('/record', tid ? { tid } : {})}>重置</Link>
+        </Button>
+      </form>
+      <RecordLiveList
+        key={listHref}
+        listHref={listHref}
+        tid={tid}
+        initial={data}
+        page={page}
+        udict={udict}
+        canRejudge={canRejudge}
+      />
 
-      <RecordLiveList initial={data} page={page} udict={udict} canRejudge={canRejudge} />
-
-      <Pagination page={data.page} totalPages={totalPages} basePath="/record" query={query} className="mt-6" />
+      {totalPages !== undefined ? (
+        <Pagination
+          page={data.page ?? page}
+          totalPages={totalPages}
+          basePath="/record"
+          query={query}
+          className="mt-6"
+        />
+      ) : (
+        // Hydro 5.1 的记录接口只给当前页，不推测站点配置的每页条数或总页数。
+        <nav aria-label="分页" className="mt-6 flex items-center justify-center gap-3 text-sm">
+          {page > 1 && (
+            <Button asChild variant="outline">
+              <Link href={listPath('/record', query, page - 1)}>上一页</Link>
+            </Button>
+          )}
+          <span aria-current="page">第 {page} 页</span>
+          {rdocs.length > 0 && (
+            <Button asChild variant="outline">
+              <Link href={listPath('/record', query, page + 1)}>下一页</Link>
+            </Button>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

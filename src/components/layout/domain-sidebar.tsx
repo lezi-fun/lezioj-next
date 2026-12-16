@@ -80,7 +80,7 @@ export function DomainSidebar() {
   );
   return (
     <aside className="w-full shrink-0 md:w-56" aria-label="域管理导航">
-      <details className="group rounded-xl border bg-card md:hidden">
+      <details key={pathname} className="group rounded-xl border bg-card md:hidden">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
           <span>{activeLabel ? `域管理导航 · ${activeLabel}` : '域管理导航'}</span>
           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />

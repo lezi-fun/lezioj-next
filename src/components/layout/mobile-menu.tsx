@@ -1,57 +1,45 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-/**
- * 手机端汉堡菜单：顶栏第一行只留 Logo、主题切换和这个按钮；导航项与
- * 用户操作收进下拉面板（`children`，服务端渲染后传进来）。
- * 面板用 absolute 挂在 sticky 的 header 下沿、可滚动；点面板里的
- * 链接后自动收起，Esc 也收起。只在 md 以下渲染（lg:hidden），
- * 桌面端布局不动。
- */
 export function MobileMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-expanded={open}
-        aria-controls="mobile-main-menu"
-        aria-label={open ? '关闭菜单' : '打开菜单'}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </Button>
-      <div
-        id="mobile-main-menu"
-        aria-hidden={!open}
-        inert={!open}
-        className={`absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b bg-background px-4 py-2 shadow-lg transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none lg:hidden ${
-          open
-            ? 'visible translate-y-0 opacity-100'
-            : 'invisible pointer-events-none -translate-y-2 opacity-0'
-        }`}
-        onClick={(e) => {
-          // 点面板里的链接后自动收起（登出是按钮，走自己的提交流程）。
-          if ((e.target as HTMLElement).closest('a')) setOpen(false);
-        }}
-      >
-        {children}
-      </div>
-    </>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="打开菜单"
+          className="lg:hidden"
+        >
+          <Menu />
+        </Button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 top-0 z-50 mx-auto max-h-[95dvh] max-w-xl overflow-auto rounded-b-2xl bg-card px-4 pb-4 shadow-xl outline-none"
+          onClick={(event) => {
+            if ((event.target as Element).closest('a')) setOpen(false);
+          }}
+        >
+          <div className="flex h-16 items-center justify-between">
+            <Dialog.Title className="font-semibold">站点导航</Dialog.Title>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" aria-label="关闭菜单">
+                <X />
+              </Button>
+            </Dialog.Close>
+          </div>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -20,7 +20,7 @@ export default async function SudoPage() {
       <Card>
         <CardHeader>
           <CardTitle>验证身份</CardTitle>
-          <CardDescription>对应 Hydro 原版：user_sudo（/user/sudo）</CardDescription>
+          <CardDescription>请再次验证身份，以继续刚才的操作。</CardDescription>
         </CardHeader>
         <CardContent>
           <SudoForm needsTfa={session.tfa === true} />

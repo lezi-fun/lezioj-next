@@ -1,5 +1,6 @@
 'use client';
 
+import { loginReturnPath } from '@/lib/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
 import { bffFetch, HydroError, type LoginMethod } from '@/lib/hydro';
@@ -21,7 +22,7 @@ import { Input } from '@/components/ui/input';
  *   未接线：有 WebAuthn 的账号请先用“密码 + TFA”登录。
  * - OAuth：`loginMethods` 由 Hydro 的 oauth providers 动态提供，
  *   本站实测为空数组；非空时渲染对应入口（跳 `/oauth/:id/login`）。
- * 登录成功后用整页跳转（`window.location.assign`），让浏览器按 Hydro
+ * 登录成功后用整页跳转（`window.location.replace`），让浏览器按 Hydro
  * 回写的 `sid` Cookie 重新加载、header 刷新登录态。
  */
 export function LoginForm({
@@ -78,10 +79,9 @@ export function LoginForm({
           ...(needsTfa && tfa ? { tfa } : {}),
         }),
       });
-      window.location.assign(result.url ?? '/');
+      window.location.replace(loginReturnPath(result.url || redirect));
     } catch (e) {
       setError(e instanceof HydroError ? e.message : '登录失败，请检查网络后重试。');
-    } finally {
       setSubmitting(false);
     }
   }
@@ -94,7 +94,9 @@ export function LoginForm({
           <div className="flex flex-wrap gap-2">
             {loginMethods.map((m) => (
               <Button key={m.id} asChild variant="outline">
-                <Link href={`/oauth/${m.id}/login`}>{m.text ?? m.name ?? m.id}</Link>
+                <a href={`/oauth/${encodeURIComponent(m.id)}/login?redirect=${encodeURIComponent(redirect)}`}>
+                  {m.text ?? m.name ?? m.id}
+                </a>
               </Button>
             ))}
           </div>
@@ -155,8 +157,7 @@ export function LoginForm({
           )}
           {hasAuthn && !needsTfa && (
             <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-              该账号绑定了 WebAuthn（通行密钥/安全密钥），本批前端尚未接入 WebAuthn
-              登录流程，请先用密码登录；如已忘记密码请走“忘记密码”。
+              此页面暂不支持通行密钥，请使用其他可用的登录方式。
             </p>
           )}
           <label className="flex items-center gap-2 text-sm">
@@ -177,7 +178,7 @@ export function LoginForm({
             </p>
           )}
           <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? '登录中……' : '登录'}
+            {submitting ? '正在登录…' : '登录'}
           </Button>
         </form>
       )}

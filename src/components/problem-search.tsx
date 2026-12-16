@@ -33,6 +33,7 @@ export function ProblemSearch({ q, sort }: { q: string; sort: 'default' | 'recen
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const committedRef = useRef(q);
+  const composing = useRef(false);
 
   useEffect(() => {
     setValue((prev) => (prev === committedRef.current ? q : prev));
@@ -73,12 +74,12 @@ export function ProblemSearch({ q, sort }: { q: string; sort: 'default' | 'recen
   const onChange = (next: string) => {
     setValue(next);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => commit(next), 300);
+    if (!composing.current) timer.current = setTimeout(() => commit(next), 300);
   };
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    commit(value);
+    if (!composing.current) commit(value);
   };
 
   const onSortChange = (nextSort: string) => {
@@ -88,9 +89,23 @@ export function ProblemSearch({ q, sort }: { q: string; sort: 'default' | 'recen
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap gap-2">
-      <div className="relative w-full sm:w-auto">
+    <form
+      onSubmit={onSubmit}
+      action="/p"
+      role="search"
+      className="grid w-full grid-cols-[1fr_auto] gap-2 sm:flex sm:w-auto"
+    >
+      <div className="relative col-span-2 w-full sm:w-auto">
         <Input
+          type="search"
+          name="q"
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            onChange(event.currentTarget.value);
+          }}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="搜索题号 / 标题 / 标签，如 P1000"
@@ -105,6 +120,7 @@ export function ProblemSearch({ q, sort }: { q: string; sort: 'default' | 'recen
         ) : null}
       </div>
       <select
+        name="sort"
         value={sort}
         onChange={(e) => onSortChange(e.target.value)}
         className="rounded-md border bg-background px-2 py-2 text-sm"

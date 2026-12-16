@@ -76,7 +76,7 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -108,7 +108,7 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
               ) : null}
               {tdoc.duration ? (
                 <blockquote className="mt-4 rounded-md border-l-4 border-blue-500 bg-blue-500/10 px-4 py-2 text-sm">
-                  这是限时参赛的比赛：报名后须在 {tdoc.duration} 小时内完成。
+                  首次打开题目列表后开始计时，请在 {tdoc.duration} 小时内完成比赛。
                 </blockquote>
               ) : null}
             </CardContent>
@@ -153,7 +153,7 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
                   </Button>
                 ) : !canAttend ? (
                   <p className="text-sm text-muted-foreground">
-                    当前账号没有参赛权限（须 PERM_ATTEND_CONTEST），Hydro 原版同样会拒绝报名。
+                    当前账号没有参赛权限，请联系比赛组织者。
                   </p>
                 ) : (
                   <ContestAttendForm
@@ -163,11 +163,16 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
                   />
                 )
               ) : null}
+              <Button asChild variant="outline" className="w-full">
+                <Link href={`/discussion/node/contest/${tdoc.docId}`}>比赛讨论</Link>
+              </Button>
               {tsdoc?.attend ? (
                 <div className="space-y-2">
-                  <Button asChild className="w-full">
-                    <Link href={`/contest/${tdoc.docId}/problems`}>题目列表</Link>
-                  </Button>
+                  {notStarted ? <Button disabled className="w-full">比赛开始后开放题目</Button> : (
+                    <Button asChild className="w-full">
+                      <Link prefetch={false} href={`/contest/${tdoc.docId}/problems`}>题目列表</Link>
+                    </Button>
+                  )}
                   {showScoreboard ? (
                     <Button asChild variant="outline" className="w-full">
                       <Link href={`/contest/${tdoc.docId}/scoreboard`}>榜单</Link>

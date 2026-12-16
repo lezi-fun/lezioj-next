@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bffFetch, HydroError, type DomainRole } from '@/lib/hydro';
+import { withDomain, bffFetch, HydroError, type DomainRole } from '@/lib/hydro';
 import { tRoleName } from '@/lib/i18n-perms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,6 @@ export function DomainRoleForm({
   roles: DomainRole[];
   domainId: string;
 }) {
-  const suffix = domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +43,7 @@ export function DomainRoleForm({
     setError(null);
     setSaved(null);
     try {
-      const result = await bffFetch<{ url?: string }>(`domain/role${suffix}`, {
+      const result = await bffFetch<{ url?: string }>(withDomain('domain/role', domainId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),

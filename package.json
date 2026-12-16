@@ -6,11 +6,13 @@
     "dev": "next dev -p 3000",
     "predev": "node scripts/copy-monaco-vs.mjs",
     "build": "next build",
+    "postbuild": "node scripts/prepare-standalone.mjs",
     "prebuild": "node scripts/copy-monaco-vs.mjs",
     "start": "PORT=3202 node .next/standalone/server.js",
     "start:prod": "PORT=3202 node .next/standalone/server.js",
     "lint": "eslint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test": "node --test scripts/navigation.test.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
