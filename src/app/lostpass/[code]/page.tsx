@@ -33,7 +33,7 @@ export default async function LostpassWithCodePage({
           <CardHeader>
             <CardTitle>重置链接无效</CardTitle>
             <CardDescription>
-              对应 Hydro 原版：user_lostpass_with_code（/lostpass/:code）
+              设置新密码后，用新密码登录。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -56,7 +56,7 @@ export default async function LostpassWithCodePage({
         <CardHeader>
           <CardTitle>重置密码</CardTitle>
           <CardDescription>
-            对应 Hydro 原版：user_lostpass_with_code（/lostpass/:code）
+            设置新密码后，用新密码登录。
           </CardDescription>
         </CardHeader>
         <CardContent>

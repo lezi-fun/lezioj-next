@@ -6,6 +6,7 @@ import {
   PERM_CREATE_PROBLEM,
   PERM_EDIT_PROBLEM,
   getProblemList,
+  isHydroRedirect,
   hasDomainPerm,
   type ProblemDoc,
 } from '@/lib/hydro';
@@ -80,6 +81,7 @@ export default async function ManageProblemsPage({
       </Card>
     );
   }
+  if (isHydroRedirect(data)) redirect(data.url);
 
   const query: Record<string, string> = {};
   if (q) query.q = q;

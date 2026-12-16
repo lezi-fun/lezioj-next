@@ -124,6 +124,9 @@ export default async function TrainingDetailPage({
           <Button asChild variant="outline" size="sm">
             <Link href="/training">训练列表</Link>
           </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/discussion/node/training/${tdoc.docId}`}>训练讨论</Link>
+          </Button>
           {canEdit ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/training/${tdoc.docId}/edit`}>编辑训练</Link>
@@ -310,7 +313,7 @@ export default async function TrainingDetailPage({
                                       ) : null}
                                       <TableCell>
                                         {linkable ? (
-                                          <Link href={`/p/${pidStr}`} className="hover:underline">
+                                          <Link href={`/p/${encodeURIComponent(pidStr)}`} className="hover:underline">
                                             <b>{pidStr}</b>&nbsp;&nbsp;{pdoc.title}
                                           </Link>
                                         ) : (

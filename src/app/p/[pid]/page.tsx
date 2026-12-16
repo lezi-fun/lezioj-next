@@ -1,3 +1,5 @@
+import { ArrowLeft, Clock3, Cpu, Gauge } from 'lucide-react';
+import { listReturnPath, loginHref, pageSegment, problemPath } from '@/lib/navigation';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
@@ -9,6 +11,7 @@ import {
   PERM_VIEW_PROBLEM,
   getProblemDetail,
   hasDomainPerm,
+  isContestOngoing,
   isHydroRedirect,
   type ProblemDetailResponse,
 } from '@/lib/hydro';
@@ -53,19 +56,19 @@ export default async function ProblemDetailPage({
   searchParams,
 }: {
   params: Promise<{ pid: string }>;
-  searchParams: Promise<{ tid?: string }>;
+  searchParams: Promise<{ tid?: string; from?: string }>;
 }) {
-  const { pid } = await params;
+  const pid = pageSegment((await params).pid);
   const sp = await searchParams;
-  // 比赛/作业/训练内提交：`?tid=<docId>`，原版提交参数里带 tid。
-  const tid = sp.tid ?? undefined;
+  const tid = typeof sp.tid === 'string' ? sp.tid : undefined;
+  const listPath = listReturnPath(sp.from, '/p');
 
   // 注意：`redirect()` 靠抛错实现，不能放在 try/catch 里（会被当成普通
   // 异常吞掉），所以先取数、再在 try 外判断重定向。
   let raw: unknown = null;
   let loadError: unknown = null;
   try {
-    raw = await getProblemDetail(pid, await getRequestContext());
+    raw = await getProblemDetail(pid, await getRequestContext(), tid);
   } catch (error) {
     loadError = error;
   }
@@ -82,7 +85,7 @@ export default async function ProblemDetailPage({
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{message}</p>
             <Button asChild variant="outline">
-              <Link href="/p">返回题目列表</Link>
+              <Link href={listPath}>返回题目列表</Link>
             </Button>
           </CardContent>
         </Card>
@@ -94,6 +97,8 @@ export default async function ProblemDetailPage({
   const data = raw as ProblemDetailResponse;
 
   const pdoc = data.pdoc;
+  if (!pdoc) notFound();
+  const problemId = pdoc.pid || String(pdoc.docId);
   const config = typeof pdoc.config === 'object' && pdoc.config !== null ? pdoc.config : null;
   const langs = config?.langs ?? [];
   const statement = pickStatement(data);
@@ -115,48 +120,110 @@ export default async function ProblemDetailPage({
   const reference = (pdoc as unknown as { reference?: unknown }).reference;
   const isReference = reference !== null && reference !== undefined;
 
-  return (
-    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] sm:gap-6">
-        <div className="min-w-0 space-y-6">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                {pdoc.pid} · {pdoc.title}
-              </h1>
-              {psdoc && (
-                <span className="rounded bg-muted px-2 py-0.5 text-xs">
-                  已提交：{statusShort(psdoc.status ?? 0)} {psdoc.score ?? 0} 分
-                </span>
-              )}
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              提交 {pdoc.nSubmit ?? 0} · 通过 {pdoc.nAccept ?? 0}
-              {pdoc.difficulty !== null && pdoc.difficulty !== undefined
-                ? ` · 难度 ${pdoc.difficulty}`
-                : ''}
-              {config
-                ? ` · 时间限制 ${config.timeMax ?? config.timeMin ?? '—'} ms · 内存限制 ${config.memoryMax ?? config.memoryMin ?? '—'} MB · 测试点 ${config.count ?? '—'} 个`
-                : ''}
-              {config?.type ? ` · 类型 ${config.type}` : ''}
-              {data.udoc ? ` · 出题人 ${data.udoc.uname}` : ''}
-            </p>
-            {(pdoc.tag ?? []).length > 0 && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                标签：{(pdoc.tag ?? []).join(', ')}
-              </p>
-            )}
-          </div>
+  const homework = data.tdoc?.rule === 'homework';
+  const backHref = tid
+    ? homework
+      ? `/homework/${encodeURIComponent(tid)}`
+      : `/contest/${encodeURIComponent(tid)}/problems`
+    : listPath;
+  const backLabel = tid ? (homework ? '返回作业' : '返回比赛题目') : '返回题目列表';
+  const records = new URLSearchParams({ pid: problemId });
+  if (tid) {
+    records.set('tid', tid);
+    if (session) records.set('uidOrName', String(session._id));
+  }
+  const active =
+    (!data.mode || data.mode === 'contest') &&
+    (!data.tdoc || isContestOngoing(data.tdoc, data.tsdoc));
+  const canSubmit = config && langs.length && (!tid || active);
+  const tabs = [
+    ...(!tid
+      ? [
+          {
+            label: '题解',
+            href: `/p/${encodeURIComponent(problemId)}/solution`,
+            count: data.solutionCount,
+          },
+        ]
+      : []),
+    { label: tid ? '我的提交' : '提交记录', href: `/record?${records}`, count: undefined },
+    ...(!tid
+      ? [
+          {
+            label: '讨论',
+            href: `/discussion/node/problem/${pdoc.docId}`,
+            count: data.discussionCount,
+          },
+        ]
+      : []),
+  ];
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3 sm:p-4">
-            <div className="min-w-0 text-sm text-muted-foreground">
-              {tid ? `本次提交将计入比赛/作业/训练 ${tid}。` : '准备好后可打开代码提交面板。'}
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      <Link
+        href={backHref}
+        className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
+      >
+        <ArrowLeft size={16} aria-hidden /> {backLabel}
+      </Link>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_270px]">
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-64 space-y-3">
+              {tid && (
+                <p className="text-sm font-medium text-primary">
+                  {data.tdoc?.title || '比赛或作业'}
+                </p>
+              )}
+              <h1 className="text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
+                <span className="mr-3 font-mono text-primary">{problemId}</span>
+                {pdoc.title}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
+                {config && (
+                  <>
+                    <span>
+                      <Clock3 size={15} aria-hidden />
+                      {rangeText(config.timeMin, config.timeMax, 'ms')}
+                    </span>
+                    <span>
+                      <Cpu size={15} aria-hidden />
+                      {rangeText(config.memoryMin, config.memoryMax, 'MB')}
+                    </span>
+                  </>
+                )}
+                {pdoc.difficulty != null && (
+                  <span>
+                    <Gauge size={15} aria-hidden />
+                    难度 {pdoc.difficulty}
+                  </span>
+                )}
+                {psdoc?.rid && (
+                  <Link
+                    className="font-medium text-primary hover:underline"
+                    href={`/record/${psdoc.rid}`}
+                  >
+                    {statusShort(psdoc.status ?? 0)} · {psdoc.score ?? 0} 分
+                  </Link>
+                )}
+              </div>
             </div>
-            {config === null ? (
-              <span className="text-sm font-medium text-muted-foreground">本题暂不可提交</span>
+            {tid && data.mode === 'correction' ? (
+              <Button asChild variant="outline">
+                <Link href={problemPath(problemId)}>前往题库练习</Link>
+              </Button>
+            ) : !canSubmit ? (
+              <span className="text-sm text-muted-foreground">
+                {tid && config && langs.length ? '当前阶段不可提交' : '本题暂不可提交'}
+              </span>
+            ) : !session ? (
+              <Button asChild className="min-h-11">
+                <Link href={loginHref(problemPath(problemId, tid, true))}>登录后提交</Link>
+              </Button>
             ) : (
               <ProblemSubmitPanel
-                pid={pdoc.pid}
+                key={`${problemId}:${tid ?? ''}`}
+                pid={problemId}
                 langs={langs}
                 defaultLang={
                   langs.includes('cc') ? 'cc' : langs.includes('py.py3') ? 'py.py3' : langs[0]
@@ -166,43 +233,30 @@ export default async function ProblemDetailPage({
             )}
           </div>
 
-          {/* 题目页签：题解入口放这里（带数量角标），不用再去元数据行里找;
-          讨论区目前没有按题目过滤的路由，讨论页签进全站讨论列表。 */}
-          <nav aria-label="题目页签" className="flex gap-1 overflow-x-auto border-b">
+          <nav
+            aria-label="题目页签"
+            className="flex gap-1 overflow-x-auto border-b text-sm whitespace-nowrap"
+          >
             <span
               aria-current="page"
-              className="shrink-0 border-b-2 border-primary px-3 py-2 text-sm font-medium whitespace-nowrap"
+              className="border-b-2 border-primary px-3 py-2.5 font-semibold text-primary"
             >
               题目描述
             </span>
-            <Link
-              href={`/p/${encodeURIComponent(pdoc.pid)}/solution`}
-              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
-            >
-              题解
-              {data.solutionCount !== undefined ? (
-                <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none text-primary-foreground">
-                  {data.solutionCount}
-                </span>
-              ) : null}
-            </Link>
-            <Link
-              href={`/record?pid=${encodeURIComponent(pdoc.pid)}`}
-              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
-            >
-              提交记录
-            </Link>
-            <Link
-              href="/discussion"
-              className="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
-            >
-              讨论
-              {data.discussionCount !== undefined ? (
-                <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
-                  {data.discussionCount}
-                </span>
-              ) : null}
-            </Link>
+            {tabs.map(({ label, href, count }) => (
+              <Link
+                key={label}
+                href={href}
+                className="px-3 py-2.5 text-muted-foreground hover:text-primary"
+              >
+                {label}
+                {count !== undefined && (
+                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs">
+                    {count}
+                  </span>
+                )}
+              </Link>
+            ))}
           </nav>
 
           <Card>
@@ -229,17 +283,14 @@ export default async function ProblemDetailPage({
                 <CardTitle>无法提交</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  本题配置错误（`config` 为字符串），Hydro
-                  原版同样不可提交，请联系管理员修复题目配置。
-                </p>
+                <p className="text-sm text-muted-foreground">判题配置有误，请联系管理员。</p>
               </CardContent>
             </Card>
           ) : null}
 
           <div>
             <Button asChild variant="outline">
-              <Link href="/p">返回题目列表</Link>
+              <Link href={backHref}>{backLabel}</Link>
             </Button>
           </div>
         </div>
@@ -270,31 +321,41 @@ export default async function ProblemDetailPage({
                   <dt className="text-muted-foreground">内存限制</dt>
                   <dd>{rangeText(config?.memoryMin, config?.memoryMax, 'MB')}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">难度</dt>
-                  <dd>{pdoc.difficulty ?? '—'}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">标签</dt>
-                  <dd className="text-right">
-                    {(pdoc.tag ?? []).length > 0 ? (pdoc.tag ?? []).join(', ') : '—'}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">提交数</dt>
-                  <dd>
-                    <Link
-                      href={`/record?pid=${encodeURIComponent(pdoc.pid)}`}
-                      className="text-primary underline-offset-4 hover:underline"
-                    >
-                      {pdoc.nSubmit ?? 0}
-                    </Link>
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">通过数</dt>
-                  <dd>{pdoc.nAccept ?? 0}</dd>
-                </div>
+                {config?.count != null && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">测试点</dt>
+                    <dd>{config.count}</dd>
+                  </div>
+                )}
+                {!tid && (
+                  <>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">难度</dt>
+                      <dd>{pdoc.difficulty ?? '—'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">标签</dt>
+                      <dd className="text-right">
+                        {(pdoc.tag ?? []).length > 0 ? (pdoc.tag ?? []).join(', ') : '—'}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">提交数</dt>
+                      <dd>
+                        <Link
+                          href={`/record?${records}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          {pdoc.nSubmit ?? 0}
+                        </Link>
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">通过数</dt>
+                      <dd>{pdoc.nAccept ?? 0}</dd>
+                    </div>
+                  </>
+                )}
                 {data.udoc && (
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">出题人</dt>
@@ -316,7 +377,7 @@ export default async function ProblemDetailPage({
             </CardContent>
           </Card>
 
-          {canViewFiles || canEdit || canRejudge ? (
+          {!tid && (canViewFiles || canEdit || canRejudge) ? (
             <Card>
               <CardHeader>
                 <CardTitle>操作</CardTitle>
@@ -324,24 +385,24 @@ export default async function ProblemDetailPage({
               <CardContent className="space-y-2">
                 {canViewFiles ? (
                   <Button asChild variant="outline" className="w-full justify-start">
-                    <Link href={`/p/${encodeURIComponent(pdoc.pid)}/files`}>题目文件</Link>
+                    <Link href={`/p/${encodeURIComponent(problemId)}/files`}>题目文件</Link>
                   </Button>
                 ) : null}
                 {canEdit && (
                   <div className="space-y-2 border-t pt-2">
                     <Button asChild variant="outline" className="w-full justify-start">
-                      <Link href={`/p/${encodeURIComponent(pdoc.pid)}/edit`}>编辑题目</Link>
+                      <Link href={`/p/${encodeURIComponent(problemId)}/edit`}>编辑题目</Link>
                     </Button>
                     {!isReference && (
                       <Button asChild variant="outline" className="w-full justify-start">
-                        <Link href={`/p/${encodeURIComponent(pdoc.pid)}/config`}>判题配置</Link>
+                        <Link href={`/p/${encodeURIComponent(problemId)}/config`}>判题配置</Link>
                       </Button>
                     )}
                   </div>
                 )}
                 {canRejudge && (
                   <div className="border-t pt-2">
-                    <ProblemRejudgeButton pid={pdoc.pid} />
+                    <ProblemRejudgeButton pid={problemId} />
                   </div>
                 )}
               </CardContent>

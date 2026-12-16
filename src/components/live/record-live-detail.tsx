@@ -11,7 +11,8 @@ import {
 import { isFinalStatus, statusCategory, statusShort, statusText } from '@/lib/status';
 import { langDisplay } from '@/lib/langs';
 import { formatMemoryKB, formatJudgeText, formatJudgeTexts } from '@/lib/format';
-import type { RecordDoc } from '@/lib/hydro';
+import { problemPath } from '@/lib/navigation';
+import { isPretestRecord, type RecordDoc } from '@/lib/hydro';
 import { PostActionButton } from '@/components/contest/post-action-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,10 +50,12 @@ import {
  */
 export function RecordLiveDetail({
   initial,
+  backHref,
   submitter,
   canRejudge,
 }: {
   initial: RecordDoc;
+  backHref: string;
   submitter: string;
   /** 服务端算好的重判可显条件（PERM_REJUDGE + 非 hack、非 pretest）。 */
   canRejudge: boolean;
@@ -123,7 +126,7 @@ export function RecordLiveDetail({
         <h1 className="text-2xl font-bold tracking-tight">记录 {rdoc._id.slice(0, 8)}…</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           题目{' '}
-          <Link href={`/p/${rdoc.pid}`} className="font-mono hover:underline">
+          <Link href={problemPath(rdoc.pid, isPretestRecord(rdoc) ? null : rdoc.contest)} className="font-mono hover:underline">
             {rdoc.pid}
           </Link>
           {' · '}语言 <span className="font-mono">{langDisplay(rdoc.lang)}</span>
@@ -133,7 +136,7 @@ export function RecordLiveDetail({
         <p className="mt-2 text-sm text-muted-foreground" role="status">
           {conn === 'open' && !final && '实时推送已连接：判题进度变化时本页自动更新。'}
           {conn === 'open' && final && '判题已结束。'}
-          {conn === 'connecting' && '正在连接实时推送（/record-detail-conn）……'}
+          {conn === 'connecting' && '正在连接实时推送…'}
           {conn !== 'open' && conn !== 'connecting' && !final && '实时推送已断开：请手动刷新页面查看最新状态。'}
           {conn !== 'open' && conn !== 'connecting' && final && '判题已结束。'}
           {note ? ` ${note}` : ''}
@@ -285,7 +288,7 @@ export function RecordLiveDetail({
 
       <div>
         <Button asChild variant="outline">
-          <Link href="/record">返回记录列表</Link>
+          <Link href={backHref}>返回记录列表</Link>
         </Button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bffFetch, HydroError, type JoinSettingsResponse } from '@/lib/hydro';
+import { withDomain, bffFetch, HydroError, type JoinSettingsResponse } from '@/lib/hydro';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -23,7 +23,6 @@ export function JoinSettingsForm({
   data: JoinSettingsResponse;
   domainId: string;
 }) {
-  const suffix = domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
   const current = data.joinSettings ?? null;
   const [method, setMethod] = useState<number>(current?.method ?? 0);
   const [role, setRole] = useState(current?.role ?? 'default');
@@ -45,7 +44,7 @@ export function JoinSettingsForm({
     setError(null);
     setSaved(false);
     try {
-      const result = await bffFetch<{ url?: string }>(`domain/join_applications${suffix}`, {
+      const result = await bffFetch<{ url?: string }>(withDomain('domain/join_applications', domainId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ method, role, group, expire, invitationCode }),

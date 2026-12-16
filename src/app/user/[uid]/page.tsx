@@ -145,8 +145,8 @@ export default async function UserDetailPage({ params }: { params: Promise<{ uid
                 <ul className="columns-2 gap-6 text-sm md:columns-3">
                   {pdocs.map((pdoc) => (
                     <li key={pdoc._id} className="mb-1 break-inside-avoid">
-                      <Link href={`/p/${pdoc.pid}`} className="hover:underline">
-                        {pdoc.pid} · {pdoc.title}
+                      <Link href={`/p/${encodeURIComponent(pdoc.pid || pdoc.docId)}`} className="hover:underline">
+                        {pdoc.pid || pdoc.docId} · {pdoc.title}
                       </Link>
                     </li>
                   ))}
@@ -159,7 +159,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ uid
             <Card>
               <CardHeader>
                 <CardTitle>最近的题解</CardTitle>
-                <CardDescription>仅最近 10 条（Hydro 原版行为）。</CardDescription>
+                <CardDescription>最多显示最近 10 篇题解。</CardDescription>
               </CardHeader>
               <CardContent>
                 {psdocs.length === 0 ? (
@@ -193,7 +193,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ uid
             </CardHeader>
             <CardContent>
               {tdocs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">这个人很懒，没有参加任何比赛或作业。</p>
+                <p className="text-sm text-muted-foreground">暂未参加比赛或作业。</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {tdocs.map((tdoc) => (

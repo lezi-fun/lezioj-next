@@ -53,10 +53,12 @@ export async function getClientIp(): Promise<string | undefined> {
  * 包上后同请求内只发一次，导航降为 2 次。`cache()` 是请求级 memo，
  * 只在服务端组件里调，不影响跨请求、跨用户的会话隔离。
  */
-export const getSession = cache(async (): Promise<SessionUser | null> => {
+export const getSession = cache(async (domainId = 'system'): Promise<SessionUser | null> => {
   try {
     const context = await getRequestContext();
-    const user = await hydroFetch<HydroUser>('d/system/api/user?domainId=system&args={}', {
+    if (domainId === '.' || domainId === '..' || /[\\/]/.test(domainId)) return null;
+    const id = encodeURIComponent(domainId);
+    const user = await hydroFetch<HydroUser>(`d/${id}/api/user?domainId=${id}&args={}`, {
       context,
     });
     if (!user || typeof user._id !== 'number' || user._id === 0) return null;

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { bffFetch, HydroError } from '@/lib/hydro';
 import { Button } from '@/components/ui/button';
 
@@ -10,7 +9,6 @@ import { Button } from '@/components/ui/button';
  * 成功回 `{url: "/"}`）。失败时显示 Hydro 的 `{error}`，不静默。
  */
 export function LogoutButton({ className }: { className?: string }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,11 +21,9 @@ export function LogoutButton({ className }: { className?: string }) {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({}),
       });
-      router.push(result.url ?? '/');
-      router.refresh();
+      window.location.replace(result.url || '/');
     } catch (e) {
       setError(e instanceof HydroError ? e.message : '登出失败，请重试。');
-    } finally {
       setBusy(false);
     }
   }

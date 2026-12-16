@@ -57,7 +57,8 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
-  const hydroPath = path.join('/');
+  // Next 已解码动态参数，转发时重新编码，保留文件名和讨论节点中的 ?、#、% 等字符。
+  const hydroPath = path.map(encodeURIComponent).join('/');
   const incoming = new URL(request.url);
   const target = `${HYDRO_BASE_URL.replace(/\/$/, '')}/${hydroPath}${incoming.search}`;
 

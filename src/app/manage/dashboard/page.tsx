@@ -42,16 +42,17 @@ export default async function ManageDashboardPage() {
   }
 
   const context = await getRequestContext();
+  let raw: unknown;
   let loadError: unknown = null;
   let domain: { _id?: string; name?: string; bulletin?: string; avatar?: string } | undefined;
   try {
-    const raw = await getManageDashboard(context);
-    if (isHydroRedirect(raw)) redirect(raw.url);
-    domain = (await getDomainCurrent(context)).domain;
+    raw = await getManageDashboard(context);
+    if (!isHydroRedirect(raw)) domain = (await getDomainCurrent(context)).domain;
   } catch (error) {
     loadError = error;
   }
 
+  if (isHydroRedirect(raw)) redirect(raw.url);
   if (loadError) {
     const message =
       loadError instanceof HydroError ? loadError.message : '仪表盘加载失败，请稍后重试。';
@@ -59,7 +60,7 @@ export default async function ManageDashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle>系统管理仪表盘</CardTitle>
-          <CardDescription>对应 Hydro 原版：manage_dashboard（/manage/dashboard）</CardDescription>
+          <CardDescription>查看当前域、登录身份和服务运行情况。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">{message}</p>
@@ -77,7 +78,7 @@ export default async function ManageDashboardPage() {
         <CardHeader>
           <CardTitle>系统管理仪表盘</CardTitle>
           <CardDescription>
-            对应 Hydro 原版：manage_dashboard（/manage/dashboard）
+            查看当前域、登录身份和服务运行情况。
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

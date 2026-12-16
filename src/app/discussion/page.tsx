@@ -73,11 +73,11 @@ export default async function DiscussionListPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">讨论区</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            全部讨论（置顶/高亮标记、回复数、浏览数与所属节点与原版一致）。
-            标题搜索只筛选当前页（Hydro 讨论列表没有服务端搜索参数）。
+            按标题筛选当前页，或选择讨论节点查看相关帖子。
           </p>
         </div>
         <form action="/discussion" method="get" className="flex flex-wrap gap-2">
+          {page > 1 && <input type="hidden" name="page" value={page} />}
           <Input name="q" defaultValue={q} placeholder="按标题筛选本页…" className="w-44" />
           {canViewAll ? (
             <label className="flex items-center gap-1 text-sm">
@@ -100,9 +100,9 @@ export default async function DiscussionListPage({
               <CardTitle>关于讨论区</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>浏览须 PERM_VIEW_DISCUSSION；发帖须登录且有 PERM_CREATE_DISCUSSION。</p>
+              <p>登录并获得发帖权限后，可在对应节点新建讨论。</p>
               <p>题目、比赛、训练下的讨论挂在对应节点里，从题目/比赛/训练详情页进节点查看。</p>
-              <p>发帖/回帖每小时限 60 次（Hydro 原版限流）。</p>
+              <p>请围绕主题交流，避免公开正在进行的比赛答案。</p>
               <p>
                 <Link href="/wiki" className="hover:underline">
                   查看帮助

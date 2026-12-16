@@ -8,7 +8,7 @@ export default function LostpassPage() {
       <Card>
         <CardHeader>
           <CardTitle>找回密码</CardTitle>
-          <CardDescription>对应 Hydro 原版：user_lostpass（/lostpass）</CardDescription>
+          <CardDescription>输入注册时使用的邮箱，我们将向你发送重置链接。</CardDescription>
         </CardHeader>
         <CardContent>
           <LostpassForm />

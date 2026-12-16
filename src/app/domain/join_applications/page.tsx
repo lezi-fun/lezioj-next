@@ -1,3 +1,4 @@
+import { domainPath, loginHref } from '@/lib/navigation';
 import { redirect } from 'next/navigation';
 import { getRequestContext, getSession } from '@/lib/auth';
 import {
@@ -27,17 +28,17 @@ export default async function DomainJoinApplicationsPage({
   searchParams: Promise<{ domainId?: string }>;
 }) {
   const sp = await searchParams;
-  const domainId = sp.domainId ?? 'system';
+  const domainId = typeof sp.domainId === 'string' && sp.domainId ? sp.domainId : 'system';
 
-  const session = await getSession();
-  if (!session) redirect(`/login?redirect=%2Fdomain%2Fjoin_applications`);
+  const session = domainId === 'system' ? await getSession() : await getSession(domainId);
+  if (!session) redirect(loginHref(domainPath('join_applications', domainId)));
   if (!hasDomainPerm(session, PERM_EDIT_DOMAIN)) {
     return (
       <PermissionDenied
         title="域加入申请"
         hydroPage="domain_join_applications（/domain/join_applications）"
         requirement="PERM_EDIT_DOMAIN（域管理员）"
-        backHref="/domain/dashboard"
+        backHref={domainPath('dashboard', domainId)}
         backLabel="返回域仪表盘"
       />
     );
@@ -62,7 +63,7 @@ export default async function DomainJoinApplicationsPage({
           title="域加入申请"
           hydroPage="domain_join_applications（/domain/join_applications）"
           requirement="PERM_EDIT_DOMAIN（域管理员）"
-          backHref="/domain/dashboard"
+          backHref={domainPath('dashboard', domainId)}
           backLabel="返回域仪表盘"
         />
       );

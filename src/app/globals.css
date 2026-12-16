@@ -4,47 +4,44 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f5f7fb;
+  --foreground: #16243d;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #2856ce;
+  --primary-foreground: #fff;
+  --secondary: #edf1f8;
+  --secondary-foreground: #243c62;
+  --muted: #f0f3f9;
+  --muted-foreground: #586982;
+  --accent: #e9f0ff;
+  --accent-foreground: #1e48b6;
+  --destructive: #c52c42;
+  --destructive-foreground: #fff;
+  --border: #dee5f0;
+  --input: #ccd6e5;
+  --ring: #6893fb;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0d1422;
+  --foreground: #e6edf9;
+  --card: #151f31;
+  --primary: #96b9ff;
+  --primary-foreground: #0c2351;
+  --secondary: #23334b;
+  --secondary-foreground: #e5edff;
+  --muted: #1d2a3f;
+  --muted-foreground: #abbad1;
+  --accent: #21375b;
+  --accent-foreground: #bcd4ff;
+  --destructive: #fc8294;
+  --destructive-foreground: #350c18;
+  --border: #2a3951;
+  --input: #405372;
+  --ring: #8aaeff;
 }
 
 @theme inline {
@@ -78,38 +75,39 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  a, button, summary, select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a:focus-visible, summary:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  button:enabled, select, summary {
+    cursor: pointer;
+  }
+  a {
+    transition: color 150ms ease, background-color 150ms ease;
+  }
   body {
     @apply bg-background text-foreground;
   }
 }
 
-/* 页面切换入场：轻微淡入 + 上移 8px，由 PageTransition 按 pathname
-   重新挂载内容区时触发（220ms，一次性）。 */
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-enter {
-  animation: page-enter 220ms ease-out both;
-}
-
-/* 减弱动效：切换直接出现，不播放位移动画。 */
-@media (prefers-reduced-motion: reduce) {
-  .page-enter {
-    animation: none;
-  }
-}
-
 /* 题面 Markdown 基础排版（未装 @tailwindcss/typography，先用手写样式） */
 .markdown-body {
-  @apply text-sm leading-7;
+  @apply text-[15px] leading-7 [overflow-wrap:anywhere];
+}
+.markdown-body a {
+  @apply text-primary underline-offset-4 hover:underline;
+}
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body > :last-child {
+  margin-bottom: 0;
 }
 .markdown-body h1,
 .markdown-body h2,

@@ -4,6 +4,7 @@ import { getRequestContext } from '@/lib/auth';
 import {
   HydroError,
   getDomainEdit,
+  withDomain,
   isHydroRedirect,
   normalizeSettings,
   type DomainEditResponse,
@@ -31,7 +32,7 @@ export default async function DomainEditPage({
   searchParams: Promise<{ domainId?: string }>;
 }) {
   const sp = await searchParams;
-  const domainId = sp.domainId ?? 'system';
+  const domainId = typeof sp.domainId === 'string' && sp.domainId ? sp.domainId : 'system';
 
   let raw: unknown = null;
   let loadError: unknown = null;
@@ -77,10 +78,7 @@ export default async function DomainEditPage({
   const settings = normalizeSettings(data.settings).filter(
     (s) => !((s.flag ?? 0) & 1) && !((s.flag ?? 0) & 2) && s.family !== 'setting_storage',
   );
-  const postPath =
-    domainId && domainId !== 'system'
-      ? `domain/edit?domainId=${encodeURIComponent(domainId)}`
-      : 'domain/edit';
+  const postPath = withDomain('domain/edit', domainId);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">

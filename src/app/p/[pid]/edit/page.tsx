@@ -1,3 +1,4 @@
+import { pageSegment } from '@/lib/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { notFound } from 'next/navigation';
@@ -28,7 +29,7 @@ export default async function ProblemEditPage({
 }: {
   params: Promise<{ pid: string }>;
 }) {
-  const { pid } = await params;
+  const pid = pageSegment((await params).pid);
 
   let raw: unknown = null;
   let loadError: unknown = null;
@@ -79,7 +80,7 @@ export default async function ProblemEditPage({
     <div className="mx-auto max-w-3xl px-4 py-10">
       <Card>
         <CardHeader>
-          <CardTitle>编辑题目 {data.pdoc.pid}</CardTitle>
+          <CardTitle>编辑题目 {data.pdoc.pid || pid}</CardTitle>
           <CardDescription>
             对应 Hydro 原版：problem_edit（/p/:pid/edit）· {data.pdoc.title}
           </CardDescription>
@@ -88,7 +89,7 @@ export default async function ProblemEditPage({
           <ProblemEditForm data={data} />
           <div className="mt-4">
             <Button asChild variant="outline">
-              <Link href={`/p/${encodeURIComponent(data.pdoc.pid)}`}>返回题目详情</Link>
+              <Link href={`/p/${encodeURIComponent(data.pdoc.pid || pid)}`}>返回题目详情</Link>
             </Button>
           </div>
         </CardContent>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { submissionPath } from '@/lib/navigation';
 import { useRouter } from 'next/navigation';
 import { bffFetch, HydroError } from '@/lib/hydro';
 import { langDisplay, langMonaco } from '@/lib/langs';
@@ -67,13 +68,14 @@ export function SubmitForm({
     setSubmitting(true);
     setError(null);
     try {
-      const result = await bffFetch<{ url?: string }>(`p/${encodeURIComponent(pid)}/submit`, {
+      const result = await bffFetch<{ url?: string }>(submissionPath(pid, tid), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ lang, code, ...(tid ? { tid } : {}) }),
       });
       if (result.url) {
         // 成功即跳记录详情页（未登录时 url 是 /login?redirect=...，同样直接跳过去）。
+        onClose?.();
         router.push(result.url);
       } else {
         setError('提交已发送，但 Hydro 未返回记录地址，请到记录页查看。');
@@ -126,7 +128,7 @@ export function SubmitForm({
               ))}
             </select>
             <span className="text-xs text-muted-foreground">
-              语言列表以本题 `config.langs` 为准（remote_judge 题按 subType 过滤）。
+              {pid} · {tid ? '赛内或作业提交' : '普通提交'}
             </span>
           </div>
           <CodeEditor

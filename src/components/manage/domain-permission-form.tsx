@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  withDomain,
   bffFetch,
   HydroError,
   permBitIndex,
@@ -36,7 +37,6 @@ export function DomainPermissionForm({
   permsByFamily: Record<string, PermEntry[]>;
   domainId: string;
 }) {
-  const suffix = domainId && domainId !== 'system' ? `?domainId=${encodeURIComponent(domainId)}` : '';
 
   function roleBits(role: DomainRole): Set<number> {
     const bits = new Set<number>();
@@ -98,7 +98,7 @@ export function DomainPermissionForm({
         if (role._id === 'root') continue; // 服务端跳过 root，不发送。
         body[role._id] = [...(checked[role._id] ?? [])].sort((a, b) => a - b);
       }
-      const result = await bffFetch<{ url?: string }>(`domain/permission${suffix}`, {
+      const result = await bffFetch<{ url?: string }>(withDomain('domain/permission', domainId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),

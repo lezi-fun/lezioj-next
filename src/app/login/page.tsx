@@ -1,3 +1,4 @@
+import { loginReturnPath } from '@/lib/navigation';
 import { redirect } from 'next/navigation';
 import { getRequestContext } from '@/lib/auth';
 import { HydroError, getLoginPage, isHydroRedirect, type LoginPageResponse } from '@/lib/hydro';
@@ -20,12 +21,12 @@ export default async function LoginPage({
   searchParams: Promise<{ redirect?: string }>;
 }) {
   const sp = await searchParams;
-  const redirectParam = sp.redirect ?? '';
+  const redirectParam = loginReturnPath(sp.redirect);
 
   let raw: unknown = null;
   let loadError: unknown = null;
   try {
-    raw = await getLoginPage(redirectParam || undefined, await getRequestContext());
+    raw = await getLoginPage(redirectParam, await getRequestContext());
   } catch (error) {
     loadError = error;
   }
@@ -58,11 +59,11 @@ export default async function LoginPage({
       <Card>
         <CardHeader>
           <CardTitle>登录</CardTitle>
-          <CardDescription>对应 Hydro 原版：user_login（/login）</CardDescription>
+          <CardDescription>{redirectParam === '/' ? '登录后可以提交代码、参加比赛和查看记录。' : '登录成功后将返回刚才的页面。'}</CardDescription>
         </CardHeader>
         <CardContent>
           <LoginForm
-            redirect={data.redirect ?? redirectParam}
+            redirect={redirectParam}
             builtInLogin={data.builtInLogin ?? true}
             loginMethods={data.loginMethods ?? []}
           />

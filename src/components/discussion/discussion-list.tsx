@@ -136,13 +136,13 @@ export function DiscussionNodesWidget({
         <CardTitle>{currentNode?.title ? currentTitle : '讨论节点'}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        {currentNode && currentNode._id ? (
+        {currentNode ? (
           canCreate && createHref ? (
             <Link href={createHref} className="block rounded-md bg-primary px-3 py-2 text-center text-primary-foreground hover:opacity-90">
               新建讨论
             </Link>
           ) : (
-            <p className="text-muted-foreground">当前账号无权在此节点发帖（须 PERM_CREATE_DISCUSSION）。</p>
+            <p className="text-muted-foreground">请登录并确认你有在此节点发帖的权限。</p>
           )
         ) : (
           <p className="text-muted-foreground">选择一个节点查看或新建讨论。</p>

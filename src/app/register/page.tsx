@@ -8,7 +8,7 @@ export default function RegisterPage() {
       <Card>
         <CardHeader>
           <CardTitle>注册</CardTitle>
-          <CardDescription>对应 Hydro 原版：user_register（/register）</CardDescription>
+          <CardDescription>填写邮箱，获取注册验证链接。</CardDescription>
         </CardHeader>
         <CardContent>
           <RegisterForm />

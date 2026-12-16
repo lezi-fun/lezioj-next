@@ -1,28 +1,9 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
-import type { EditorProps } from '@monaco-editor/react';
-import { MONACO_VS_PATH } from '@/lib/monaco';
-
-const MonacoEditor = dynamic(
-  () =>
-    import('@monaco-editor/react').then((m) => {
-      // 自托管：编辑器 JS/CSS 不再走 jsdelivr CDN（见 src/lib/monaco.ts），
-      // 改从本站同源 /monaco/<版本>/vs 加载；须在首次 init 前配好，
-      // 这里在模块加载时配（Editor 的 init 在挂载的 effect 里才发生）。
-      m.loader.config({ paths: { vs: MONACO_VS_PATH } });
-      return m.Editor;
-    }),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full items-center justify-center rounded-md border text-sm text-muted-foreground">
-        编辑器加载中……
-      </div>
-    ),
-  },
-);
+import type { editor } from 'monaco-editor';
+import { loadMonaco, type Monaco } from '@/lib/monaco';
 
 export interface CodeEditorProps {
   value: string;
@@ -32,20 +13,8 @@ export interface CodeEditorProps {
   readOnly?: boolean;
 }
 
-/**
- * 代码编辑器（Monaco）：提交页与题目详情页共用。
- * 自托管（2026-12-01）：`loader.config` 把 `vs` 指到本站
- * `/monaco/<版本>/vs`（构建时从 node_modules 拷入 public，见
- * `src/lib/monaco.ts`），不再走 jsdelivr CDN；该路径带长期 immutable
- * 缓存，二次打开直接走磁盘缓存。
- * 语言 ID 由 Hydro 语言表映射而来（Phase 0 §1：默认 30 个键，生产以
- * OJ 机 MongoDB system 设置为准，BFF 不应写死语言表）。
- * 主题跟随站点主题：浅色用亮色 `vs`、深色用深色 `vs-dark`（此前写死
- * `vs-dark`，浅色模式下编辑区整块是黑的）。`resolvedTheme` 在挂载前
- * 为 undefined 时先用 `vs`；编辑器是 ssr:false 的动态导入，Monaco
- * 代码块加载完成时主题早已解析，不会闪一下黑底；加载占位与外框
- * 都走主题色，不写死底色。
- */
+// Next 的 Activity 隐藏页面时清理 effect，返回时会保留 React 状态。
+// 仅复用自托管的 Monaco 模块，每次显示都重新创建编辑器实例，避免复用已销毁的服务。
 export function CodeEditor({
   value,
   language,
@@ -55,20 +24,88 @@ export function CodeEditor({
 }: CodeEditorProps) {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === 'dark' ? 'vs-dark' : 'vs';
-  const props: EditorProps = {
-    height,
-    language,
-    value,
-    onChange,
-    theme,
-    options: {
-      readOnly,
-      minimap: { enabled: false },
-      fontSize: 14,
-      tabSize: 4,
-      automaticLayout: true,
-      scrollBeyondLastLine: false,
-    },
-  };
-  return <MonacoEditor {...props} />;
+  const host = useRef<HTMLDivElement>(null);
+  const instance = useRef<{ monaco: Monaco; editor: editor.IStandaloneCodeEditor } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const currentOptions = useEffectEvent(() => ({ value, language, readOnly, theme }));
+  const updateCode = useEffectEvent((code: string) => onChange?.(code));
+
+  useEffect(() => {
+    if (failed) return;
+    let cancelled = false;
+    const timeout = window.setTimeout(() => setFailed(true), 15000);
+    async function mount() {
+      const monaco = await loadMonaco();
+      if (cancelled || !host.current) return;
+      window.clearTimeout(timeout);
+      const editor = monaco.editor.create(host.current, {
+        ...currentOptions(),
+        ariaLabel: '源代码',
+        minimap: { enabled: false },
+        fontSize: 14,
+        tabSize: 4,
+        automaticLayout: true,
+        scrollBeyondLastLine: false,
+      });
+      instance.current = { monaco, editor };
+      editor.onDidChangeModelContent(() => updateCode(editor.getValue()));
+    }
+    mount().catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      const editor = instance.current?.editor;
+      instance.current = null;
+      const model = editor?.getModel();
+      editor?.dispose();
+      model?.dispose();
+    };
+  }, [failed]);
+
+  useEffect(() => {
+    const editor = instance.current?.editor;
+    if (editor && editor.getValue() !== value) editor.setValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    const active = instance.current;
+    if (!active) return;
+    const model = active.editor.getModel();
+    if (model) active.monaco.editor.setModelLanguage(model, language);
+    active.monaco.editor.setTheme(theme);
+    active.editor.updateOptions({ readOnly });
+  }, [language, theme, readOnly]);
+
+  if (failed) {
+    return (
+      <div className="space-y-2">
+        <p role="status" className="text-sm text-muted-foreground">
+          编辑器未能加载，可在下方直接输入或粘贴代码。
+        </p>
+        <textarea
+          aria-label="源代码"
+          className="w-full rounded-lg border bg-background p-3 font-mono text-sm"
+          style={{ height }}
+          readOnly={readOnly}
+          spellCheck={false}
+          value={value}
+          onChange={(event) => onChange?.(event.target.value)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative overflow-hidden rounded-lg border" style={{ height }}>
+      <div ref={host} className="peer h-full w-full" />
+      <span
+        role="status"
+        className="pointer-events-none absolute inset-0 hidden items-center justify-center text-sm text-muted-foreground peer-empty:flex"
+      >
+        编辑器加载中…
+      </span>
+    </div>
+  );
 }

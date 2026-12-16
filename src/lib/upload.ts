@@ -25,7 +25,7 @@
  * 并回显字段名/文件名/内容）与 README“第六批”。
  */
 
-import { HydroError, getHydroErrorMessage } from './hydro';
+import { checkedResponse, HydroError, getHydroErrorMessage } from './hydro';
 
 export interface UploadProgress {
   /** 当前第几个文件（从 1 起）。 */
@@ -66,7 +66,11 @@ export function uploadOneFile<T = { url?: string }>(
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress?.(100, 'processing');
-        resolve(data as T);
+        try {
+          resolve(checkedResponse<T>(path, data));
+        } catch (error) {
+          reject(error);
+        }
       } else {
         reject(
           new HydroError(

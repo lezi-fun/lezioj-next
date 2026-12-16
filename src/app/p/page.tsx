@@ -1,3 +1,5 @@
+import { listPath } from '@/lib/navigation';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getRequestContext, getSession } from '@/lib/auth';
 import {
@@ -5,6 +7,7 @@ import {
   PRIV_USER_PROFILE,
   PERM_EDIT_PROBLEM,
   getProblemList,
+  isHydroRedirect,
   hasDomainPerm,
   hasPriv,
 } from '@/lib/hydro';
@@ -48,6 +51,7 @@ export default async function ProblemListPage({
       </div>
     );
   }
+  if (isHydroRedirect(data)) redirect(data.url);
 
   // 权限分档（以服务端下发的数据为准，前端不硬编）：
   // - 状态列与编辑模式入口：原版 `partials/problem_list.html` /
@@ -62,13 +66,14 @@ export default async function ProblemListPage({
   const query: Record<string, string> = {};
   if (q) query.q = q;
   if (sort !== 'default') query.sort = sort;
+  const listHref = listPath('/p', query, page);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">题目列表</h1>
-          <p className="mt-1 text-sm text-muted-foreground">共 {data.pcount} 道题目，每页 100 道。</p>
+          <h1 className="text-2xl font-bold tracking-tight">题库</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{q ? '搜索结果' : '全部题目'} · 共 {data.pcount} 道</p>
         </div>
         {/* 搜索语法与 Hydro 原版一致：q 由服务端解析，支持分类/标签/文本组合。
             输入即搜（ProblemSearch 客户端组件，防抖 300ms 后 router.replace
@@ -79,13 +84,15 @@ export default async function ProblemListPage({
       {/* 桌面表与手机卡片（含 U28 状态列、U29 编辑模式与批量操作）见
           src/components/problem/problem-list.tsx。 */}
       <ProblemList
-        pdocs={data.pdocs}
+        key={listHref}
+        listHref={listHref}
+        pdocs={data.pdocs ?? []}
         psdict={data.psdict ?? {}}
         canSeeStatus={canSeeStatus}
         canManage={canManage}
       />
 
-      <Pagination page={data.page} totalPages={data.ppcount} basePath="/p" query={query} className="mt-6" />
+      <Pagination page={data.page ?? page} totalPages={data.ppcount} basePath="/p" query={query} className="mt-6" />
     </div>
   );
 }
