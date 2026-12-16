@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
+import { Disclosure } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 /**
@@ -115,13 +115,14 @@ export function ManageSidebar() {
   ));
   return (
     <aside className="w-full shrink-0 md:w-56" aria-label="管理后台导航">
-      <details key={pathname} className="group rounded-xl border bg-card md:hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
-          <span>{activeLabel ? `管理导航 · ${activeLabel}` : '管理导航'}</span>
-          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
-        </summary>
+      <Disclosure
+        key={pathname}
+        className="rounded-xl border bg-card md:hidden"
+        summaryClassName="min-h-12 px-4 py-3"
+        summary={<span>{activeLabel ? `管理导航 · ${activeLabel}` : '管理导航'}</span>}
+      >
         <div className="space-y-6 border-t p-4">{sections}</div>
-      </details>
+      </Disclosure>
       <div className="hidden space-y-6 rounded-xl border bg-card p-4 md:block">{sections}</div>
     </aside>
   );

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { bffFetch, HydroError, type ProblemDoc } from '@/lib/hydro';
 import { problemPath, withListReturn } from '@/lib/navigation';
 import { statusCategory, statusShort } from '@/lib/status';
+import { Reveal } from '@/components/ui/reveal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -227,24 +228,22 @@ export function ProblemList({
     <div>
       {canSeeStatus && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {editMode ? (
-            <Button variant="outline" onClick={leaveEditMode}>
-              退出编辑模式
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={() => setEditMode(true)}>
-              进入编辑模式
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            aria-expanded={editMode}
+            onClick={editMode ? leaveEditMode : () => setEditMode(true)}
+          >
+            {editMode ? '退出编辑模式' : '进入编辑模式'}
+          </Button>
           {editMode && (
             <span className="text-sm text-muted-foreground">
-              已选 {selected.length} 道题目（仅当前页可勾选）。
+              已选 {selected.length} 道<span className="hidden sm:inline">（仅当前页可勾选）</span>
             </span>
           )}
         </div>
       )}
 
-      {editMode && (
+      <Reveal open={editMode}>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {canManage && (
             <>
@@ -296,7 +295,7 @@ export function ProblemList({
           </Button>
           {error && <span className="text-sm text-destructive">{error}</span>}
         </div>
-      )}
+      </Reveal>
 
       {/* 桌面端（md 以上）表格。 */}
       <Card className="hidden overflow-hidden md:block">

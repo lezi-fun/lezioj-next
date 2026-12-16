@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import './motion.css';
 // 题面渲染的全局样式：KaTeX 公式 + PrismJS 代码高亮（与 Hydro 原版同款，
 // prism-vs 主题无独立 npm 包，用 Prism 默认主题 prism.css）。
 import 'katex/dist/katex.min.css';
@@ -23,6 +24,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: '乐子OJ',
+  icons: { icon: '/favicon.ico?v=lezi', apple: '/apple-icon.png' },
   description: '乐子OJ —— 在线编程练习、算法训练与比赛平台',
 };
 
@@ -41,8 +43,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={<SiteHeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main id="main" className="min-w-0 flex-1">
-            <PageTransition>{children}</PageTransition>
+          <main id="main" className="min-w-0 flex-1 overflow-x-clip">
+            <Suspense fallback={null}>
+              <PageTransition />
+            </Suspense>
+            <div id="page-content">{children}</div>
           </main>
           <SiteFooter />
         </ThemeProvider>

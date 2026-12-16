@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { Reveal } from '@/components/ui/reveal';
 import type { DiscussionReplyDoc, HydroUser } from '@/lib/hydro';
 import { oidTime } from '@/lib/hydro';
 import { DiscussionReactions } from '@/components/discussion/discussion-actions';
@@ -98,7 +99,7 @@ export function DiscussionReplyItem({
         {drdoc.edited ? <span>（已编辑）</span> : null}
         <span className="ml-auto flex gap-3">
           {canReply && !locked ? (
-            <button type="button" className="hover:underline" onClick={() => setShowTailForm((v) => !v)}>
+            <button type="button" className="hover:underline" aria-expanded={showTailForm} onClick={() => setShowTailForm((v) => !v)}>
               回复
             </button>
           ) : null}
@@ -145,7 +146,7 @@ export function DiscussionReplyItem({
                   {tail.edited ? <span>（已编辑）</span> : null}
                   <span className="ml-auto flex gap-3">
                     {canReply && !locked ? (
-                      <button type="button" className="hover:underline" onClick={() => setShowTailReplyForm((v) => !v)}>
+                      <button type="button" className="hover:underline" aria-expanded={showTailReplyForm} onClick={() => setShowTailReplyForm((v) => !v)}>
                         回复
                       </button>
                     ) : null}
@@ -181,16 +182,16 @@ export function DiscussionReplyItem({
         </ul>
       ) : null}
 
-      {showTailReplyForm && canReply && !locked ? (
+      <Reveal open={showTailReplyForm && canReply && !locked}>
         <div className="mt-3 border-l-2 pl-4">
           <DiscussionTailReplyForm did={did} drid={drdoc._id} onDone={() => setShowTailReplyForm(false)} autoFocus />
         </div>
-      ) : null}
-      {showTailForm && canReply && !locked ? (
+      </Reveal>
+      <Reveal open={showTailForm && canReply && !locked}>
         <div className="mt-3">
           <DiscussionTailReplyForm did={did} drid={drdoc._id} onDone={() => setShowTailForm(false)} autoFocus />
         </div>
-      ) : null}
+      </Reveal>
     </li>
   );
 }

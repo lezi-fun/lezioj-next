@@ -13,6 +13,7 @@ import {
 import { statusCategory, statusShort, statusText } from '@/lib/status';
 import { estimateDifficulty } from '@/lib/difficulty';
 import { Button } from '@/components/ui/button';
+import { Disclosure } from '@/components/ui/disclosure';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -215,20 +216,22 @@ export default async function TrainingDetailPage({
                     // 的 `invalid=not tsdoc['enroll'] or nsdict[node]['isInvalid']`）。
                     const linkable = enrolled && !invalid;
                     return (
-                      <li key={node._id} className="px-6 py-4">
-                        <details open={defaultOpenNids.has(node._id)} className="group">
-                          <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-medium">
-                                第 {node._id} 节 · {mainTitle}
-                              </h3>
-                              <span className="text-sm text-muted-foreground">{statusLabel}</span>
-                              <span className="text-xs text-muted-foreground group-open:hidden">展开</span>
-                              <span className="hidden text-xs text-muted-foreground group-open:inline">收起</span>
-                            </div>
-                            {subTitle ? <h4 className="mt-1 text-sm text-muted-foreground">{subTitle}</h4> : null}
-                          </summary>
-                          <div className="mt-3 space-y-3">
+                      <li key={node._id}>
+                        <Disclosure
+                          open={defaultOpenNids.has(node._id)}
+                          className="px-4 sm:px-6"
+                          summaryClassName="py-4"
+                          summary={
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                              <span className="flex flex-wrap items-center gap-2">
+                                <span>第 {node._id} 节 · {mainTitle}</span>
+                                <span className="text-sm font-normal text-muted-foreground">{statusLabel}</span>
+                              </span>
+                              {subTitle && <span className="mt-1 block text-sm font-normal text-muted-foreground">{subTitle}</span>}
+                            </span>
+                          }
+                        >
+                          <div className="space-y-3 pb-4">
                             {invalid ? (
                               <div className="rounded-md border p-3 text-sm">
                                 <p>该节点目前无法挑战，请先完成以下节点：</p>
@@ -343,7 +346,7 @@ export default async function TrainingDetailPage({
                               </TableBody>
                             </Table>
                           </div>
-                        </details>
+                        </Disclosure>
                       </li>
                     );
                   })}
